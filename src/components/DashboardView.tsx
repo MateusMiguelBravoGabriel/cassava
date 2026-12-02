@@ -14,7 +14,7 @@ import {SyncCard} from './SyncCard';
 import {EpidemiologyView} from './EpidemiologyView';
 import {consultarChatRag, guiasComplementares} from '../utils/ragEngine';
 import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
-import {getPapel, getToken, marcarSincronizados, syncPending} from '../utils/syncService';
+import {getToken, marcarSincronizados, syncPending} from '../utils/syncService';
 import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
@@ -115,16 +115,13 @@ export function DashboardView({
 
   // Secção ativa e cultura selecionada (Mandioca ou Milho)
   const [activeView, setActiveView] = useState<TabView>('diagnostico');
-  // Papel do utilizador autenticado (controla o acesso ao Painel Epidemiológico)
-  const [papel, setPapel] = useState<string | null>(getPapel());
-  const podeVerPainel = papel === 'extensionista' || papel === 'administrador';
-  // Itens de navegação: o Painel Epidemiológico só aparece para técnicos autenticados
+  // Itens de navegação: o Painel Epidemiológico é aberto a todos (app offline-first, sem login)
   const navItems: Array<[TabView, string, string]> = [
     ['diagnostico', 'document_scanner', 'Diagnóstico'],
     ['chat', 'forum', 'Chat'],
     ['clima', 'partly_cloudy_day', 'Clima'],
     ['satelite', 'location_on', 'Parcela'],
-    ...(podeVerPainel ? [['epidemiologia', 'monitoring', 'Painel'] as [TabView, string, string]] : []),
+    ['epidemiologia', 'monitoring', 'Painel'],
   ];
   const [crop, setCrop] = useState<CropId>('mandioca');
 
@@ -1257,7 +1254,6 @@ export function DashboardView({
                   persistHistory={persistHistory}
                   onNotify={onNotify}
                   isOnline={isOnline}
-                  onSessaoMudou={() => setPapel(getPapel())}
                 />
               </div>
             </section>
@@ -1622,9 +1618,7 @@ export function DashboardView({
       {/* Barra inferior flutuante estilo iOS (apenas para ecrãs móveis) */}
       <nav
         aria-label="Navegação móvel"
-        className={`md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full apple-glass-elevated px-2 py-1.5 grid gap-1 ${
-          podeVerPainel ? 'grid-cols-5' : 'grid-cols-4'
-        }`}
+        className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full apple-glass-elevated px-2 py-1.5 grid grid-cols-5 gap-1"
       >
         {navItems.map(([id, icon, label]) => {
           const active = activeView === id;

@@ -40,10 +40,14 @@ SEMENTE = 42
 
 
 def classes_da_cultura(cultura: str) -> list:
-    """Ordem de classes lida do classes_campo.json — garante compatibilidade com o app."""
+    """Ordem de classes lida do classes_campo.json — garante compatibilidade com o app.
+
+    A pseudo-classe 'unknown' é mantida: o modelo ONNX deve ter saída com o mesmo
+    número de classes de classes_campo.json (a pseudo-classe é treinada com fotos
+    de outras culturas / folhas não relevantes).
+    """
     config = json.loads(CLASSES_CAMPO.read_text(encoding="utf-8"))
-    ids = [c["id"] for c in config["culturas"][cultura]["classes"]]
-    return [i for i in ids if i != "unknown"]
+    return [c["id"] for c in config["culturas"][cultura]["classes"]]
 
 
 class DatasetFolhas(Dataset):
@@ -91,6 +95,9 @@ def main():
     parser.add_argument("--cultura", required=True, choices=["mandioca", "milho"])
     parser.add_argument("--dataset", required=True, type=Path)
     parser.add_argument("--epocas", type=int, default=EPOCAS)
+    parser.add_argument("--lote", type=int, default=LOTE)
+    parser.add_argument("--congelar-caracteristicas", action="store_true",
+                        help="Treina só a cabeça de classificação (rápido em CPU)")
     parser.add_argument("--saida", type=Path, default=None, help="ONNX de destino")
     args = parser.parse_args()
 
@@ -129,16 +136,19 @@ def main():
             pesos[i] = total / (len(classes) * c)
 
     loader_treino = DataLoader(
-        torch.utils.data.Subset(dataset, indices_treino), batch_size=LOTE, shuffle=True, num_workers=2
+        torch.utils.data.Subset(dataset, indices_treino), batch_size=args.lote, shuffle=True, num_workers=2
     )
     dataset_val = DatasetFolhas(args.dataset, classes, transform_val)
     loader_val = DataLoader(
-        torch.utils.data.Subset(dataset_val, indices_val), batch_size=LOTE, shuffle=False, num_workers=2
+        torch.utils.data.Subset(dataset_val, indices_val), batch_size=args.lote, shuffle=False, num_workers=2
     )
 
     dispositivo = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     modelo = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.IMAGENET1K_V1)
     modelo.classifier[3] = nn.Linear(modelo.classifier[3].in_features, len(classes))
+    if args.congelar_caracteristicas:
+        for param in modelo.features.parameters():
+            param.requires_grad = False
     modelo.to(dispositivo)
 
     criterio = nn.CrossEntropyLoss(weight=pesos.to(dispositivo))
@@ -190,6 +200,14 @@ def main():
         opset_version=13,
         dynamic_axes={"input": {0: "lote"}},
     )
+    # O exportador pode guardar os pesos num ficheiro externo (.data):
+    # inline para o app carregar um único ficheiro ONNX
+    import onnx
+
+    modelo_onnx = onnx.load(str(saida_onnx), load_external_data=True)
+    for init in modelo_onnx.graph.initializer:
+        init.ClearField("data_location")
+    onnx.save(modelo_onnx, str(saida_onnx))
     print(f"ONNX exportado: {saida_onnx} (val_acc {melhor_acuracia:.3f})")
     print(f"Ordem das classes (copiar para classes_campo.json se alterar): {classes}")
 

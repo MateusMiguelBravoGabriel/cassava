@@ -5,7 +5,7 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 import {MapContainer, TileLayer, CircleMarker, Popup} from 'react-leaflet';
 import {BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend} from 'recharts';
 import 'leaflet/dist/leaflet.css';
-import {getGeo, getPapel, getToken, getStats, type PontoGeo, type StatsEpidemiologicas} from '../utils/syncService';
+import {getGeo, getStats, type PontoGeo, type StatsEpidemiologicas} from '../utils/syncService';
 
 // Rótulos legíveis das doenças conhecidas (fallback: id bruto)
 const ROTULOS_DOENCA: Record<string, string> = {
@@ -33,10 +33,6 @@ interface EpidemiologyViewProps {
 }
 
 export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
-  const papel = getPapel();
-  const temSessao = getToken() !== null;
-  const podeVer = temSessao && (papel === 'extensionista' || papel === 'administrador');
-
   const [stats, setStats] = useState<StatsEpidemiologicas | null>(null);
   const [pontos, setPontos] = useState<PontoGeo[]>([]);
   const [aCarregar, setACarregar] = useState(false);
@@ -46,7 +42,7 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
   const [filtroPeriodo, setFiltroPeriodo] = useState<FiltroPeriodo>('todos');
 
   const carregar = useCallback(async () => {
-    if (!podeVer || !isOnline) return;
+    if (!isOnline) return;
     setACarregar(true);
     setErro(null);
     try {
@@ -61,7 +57,7 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
     } finally {
       setACarregar(false);
     }
-  }, [podeVer, isOnline, filtroProvincia, filtroCultura]);
+  }, [isOnline, filtroProvincia, filtroCultura]);
 
   useEffect(() => {
     void carregar();
@@ -139,23 +135,6 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     onNotify('Relatório CSV exportado.');
-  }
-
-  if (!temSessao || !podeVer) {
-    return (
-      <section className="flex flex-col gap-4">
-        <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
-          <h1 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
-            Painel Epidemiológico
-          </h1>
-          <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-            {!temSessao
-              ? '🔒 Inicie sessão na aba Diagnóstico (cartão Sincronização) para aceder ao painel.'
-              : '🔒 O painel epidemiológico é restrito a extensionistas e administradores.'}
-          </p>
-        </article>
-      </section>
-    );
   }
 
   return (

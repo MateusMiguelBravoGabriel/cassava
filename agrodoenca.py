@@ -935,7 +935,7 @@ def me(user: Dict[str, Any] = Depends(utilizador_atual)) -> Dict[str, Any]:
 
 
 @app.post("/api/diagnostics/sync")
-def sync_diagnosticos(payload: SyncIn, user: Dict[str, Any] = Depends(utilizador_atual)) -> Dict[str, Any]:
+def sync_diagnosticos(payload: SyncIn) -> Dict[str, Any]:
     """Receção em lote (batch) de diagnósticos recolhidos offline no frontend.
 
     O id é o UUID gerado no dispositivo, tornando a operação idempotente:
@@ -957,7 +957,7 @@ def sync_diagnosticos(payload: SyncIn, user: Dict[str, Any] = Depends(utilizador
                 """,
                 (
                     r.id,
-                    user["id"],
+                    None,
                     r.data,
                     r.cultura,
                     r.doenca,
@@ -979,7 +979,6 @@ def sync_diagnosticos(payload: SyncIn, user: Dict[str, Any] = Depends(utilizador
 def stats_diagnosticos(
     provincia: Optional[str] = Query(default=None),
     cultura: Optional[str] = Query(default=None),
-    user: Dict[str, Any] = Depends(utilizador_atual),
 ) -> Dict[str, Any]:
     """Agregação por província, município, cultura e doença + evolução mensal (base do dashboard Fase 4)."""
     sql = "SELECT * FROM diagnosticos_sync WHERE 1=1"
@@ -1029,7 +1028,6 @@ def stats_diagnosticos(
 @app.get("/api/diagnostics/geo")
 def geo_diagnosticos(
     db_limit: int = Query(default=5000, ge=1, le=20000),
-    user: Dict[str, Any] = Depends(utilizador_atual),
 ) -> Dict[str, Any]:
     """Registos georreferenciados para o mapa de calor do painel epidemiológico (Fase 4)."""
     with get_db() as conn:

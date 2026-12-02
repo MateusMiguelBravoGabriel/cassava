@@ -6,13 +6,16 @@
 - **Fase 3 — Concluída:** sincronização inteligente com o servidor central:
   - Backend (`agrodoenca.py`): tabelas `users` e `diagnosticos_sync`; endpoints `POST /api/auth/register`, `POST /api/auth/login` (JWT + PBKDF2), `GET /api/auth/me`, `POST /api/diagnostics/sync` (batch idempotente por UUID do dispositivo) e `GET /api/diagnostics/stats` (agregação por província/município/cultura/doença + evolução mensal).
   - Frontend: `src/utils/syncService.ts`, cartão de Sessão & Sincronização (`src/components/SyncCard.tsx`) e Background Sync automático ao recuperar a ligação (`navigator.onLine`).
+  - **Sem obrigação de login:** a app é offline-first e o login é opcional — `POST /api/diagnostics/sync`, `GET /api/diagnostics/stats` e `GET /api/diagnostics/geo` funcionam sem autenticação (o Painel Epidemiológico está aberto a todos, útil em campo com pouca cobertura de internet). O registo/login JWT mantém-se disponível para quem quiser identificar os contributos.
 - **Fase 4 — Concluída:** painel epidemiológico para técnicos em campo (acesso restrito a `extensionista` e `administrador`, definido no login):
   - Backend (`agrodoenca.py`): endpoint `GET /api/diagnostics/geo` — devolve até 5000 registos georreferenciados (lat/lng, cultura, doença, severidade, província, município) para o mapa de calor.
   - Frontend (`src/components/EpidemiologyView.tsx`): KPIs (total de diagnósticos, doença mais prevalente, província mais afetada, incidência média), mapa Leaflet com `CircleMarker` (tiles OpenStreetMap, requer internet), gráficos Recharts (evolução mensal e distribuição por patologia), filtros por província/cultura/período e exportação CSV (UTF-8 com BOM, separado por `;`) e PDF (via impressão).
   - Novas dependências: `react-leaflet`, `leaflet`, `recharts`.
-- **Fase 5 — Concluída (pipeline disponível):** treino dos modelos por cultura:
-  - `training/train_model.py`: transfer learning de MobileNetV3-Small com export ONNX compatível com o `visionEngine.ts` (entrada 224×224 NCHW, saída na ordem exata de `www/classes_campo.json`), pesos de classe para datasets desbalanceados e validação por época.
-  - `training/README.md`: instruções de organização do dataset por classe (cbb/cbsd/cgm/cmd/healthy e cercosporiose/ferrugem_comum/queima_norte/healthy), treino e substituição dos modelos em `public/`.
+- **Fase 5 — Concluída (modelos treinados e substituídos):**
+  - Modelos ONNX retreinados e substituídos em `public/modelo_mandioca.onnx` e `public/modelo_milho.onnx`.
+  - Dados: mandioca — iCassava 2019 (Kaggle/Uganda, 1000 imgs/classe em cbb, cbsd, cgm, cmd, healthy); milho — PlantVillage (queima_norte, ferrugem_comum, cercosporiose, healthy). A pseudo-classe `unknown` foi treinada com fotos da outra cultura (600+ imgs) para rejeitar folhas fora de escopo.
+  - `training/train_model.py`: transfer learning de MobileNetV3-Small com export ONNX compatível com o `visionEngine.ts` (entrada 224×224 NCHW, saída na ordem exata de `www/classes_campo.json`), pesos de classe para datasets desbalanceados, validação por época e opção `--congelar-caracteristicas` (treino rápido em CPU).
+  - `training/README.md`: instruções de organização do dataset por classe, treino e substituição dos modelos em `public/`.
 
 ## RAG do chatbot (100% offline)
 
