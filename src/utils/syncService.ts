@@ -4,6 +4,7 @@ import type {HistoryRecord} from '../types/agro';
 
 const API_BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:8000';
 const TOKEN_KEY = 'agrodoenca_token';
+const PAPEL_KEY = 'agrodoenca_papel';
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -12,6 +13,17 @@ export function getToken(): string | null {
 export function setToken(token: string | null): void {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
+}
+
+// Papel do utilizador em sessão (agricultor | extensionista | administrador)
+// usado para restringir o Painel Epidemiológico a técnicos e gestores.
+export function getPapel(): string | null {
+  return localStorage.getItem(PAPEL_KEY);
+}
+
+export function setPapel(papel: string | null): void {
+  if (papel) localStorage.setItem(PAPEL_KEY, papel);
+  else localStorage.removeItem(PAPEL_KEY);
 }
 
 async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
@@ -78,4 +90,40 @@ export async function syncPending(items: HistoryRecord[]): Promise<string[]> {
 export function marcarSincronizados(items: HistoryRecord[], ids: string[]): HistoryRecord[] {
   const conjunto = new Set(ids);
   return items.map((h) => (conjunto.has(h.id) ? {...h, synced: true} : h));
+}
+
+// Dados do Painel Epidemiológico (Fase 4)
+export interface StatsEpidemiologicas {
+  ok: boolean;
+  total: number;
+  por_doenca: Record<string, number>;
+  por_cultura: Record<string, number>;
+  por_provincia: Record<string, number>;
+  por_municipio: Record<string, number>;
+  incidencia_media: number;
+  evolucao_mensal: Record<string, number>;
+}
+
+export interface PontoGeo {
+  id: string;
+  data: string;
+  cultura: string;
+  doenca: string;
+  severidade: number | null;
+  lat: number;
+  lng: number;
+  provincia: string | null;
+  municipio: string | null;
+}
+
+export function getStats(provincia?: string, cultura?: string) {
+  const params = new URLSearchParams();
+  if (provincia) params.set('provincia', provincia);
+  if (cultura) params.set('cultura', cultura);
+  const qs = params.toString();
+  return apiFetch<StatsEpidemiologicas>(`/api/diagnostics/stats${qs ? `?${qs}` : ''}`);
+}
+
+export function getGeo() {
+  return apiFetch<{ok: boolean; pontos: PontoGeo[]}>('/api/diagnostics/geo');
 }

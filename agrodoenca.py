@@ -1024,6 +1024,44 @@ def stats_diagnosticos(
 
 
 # ---------------------------------------------------------------------------
+
+
+@app.get("/api/diagnostics/geo")
+def geo_diagnosticos(
+    db_limit: int = Query(default=5000, ge=1, le=20000),
+    user: Dict[str, Any] = Depends(utilizador_atual),
+) -> Dict[str, Any]:
+    """Registos georreferenciados para o mapa de calor do painel epidemiológico (Fase 4)."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, criado_em, cultura, doenca, severidade, latitude, longitude, provincia, municipio
+            FROM diagnosticos_sync
+            WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+            ORDER BY criado_em DESC
+            LIMIT ?
+            """,
+            (db_limit,),
+        ).fetchall()
+    return {
+        "ok": True,
+        "pontos": [
+            {
+                "id": r["id"],
+                "data": r["criado_em"],
+                "cultura": r["cultura"],
+                "doenca": r["doenca"],
+                "severidade": r["severidade"],
+                "lat": r["latitude"],
+                "lng": r["longitude"],
+                "provincia": r["provincia"],
+                "municipio": r["municipio"],
+            }
+            for r in rows
+        ],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Rotas de Histórico Local (SQLite)
 # ---------------------------------------------------------------------------

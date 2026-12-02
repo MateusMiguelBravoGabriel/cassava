@@ -11,12 +11,13 @@ import {
 } from '../utils/visionEngine';
 import {ScreeningQuiz} from './ScreeningQuiz';
 import {SyncCard} from './SyncCard';
+import {EpidemiologyView} from './EpidemiologyView';
 import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
-import {getToken, marcarSincronizados, syncPending} from '../utils/syncService';
+import {getPapel, getToken, marcarSincronizados, syncPending} from '../utils/syncService';
 import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
-type TabView = 'diagnostico' | 'chat' | 'clima' | 'satelite';
+type TabView = 'diagnostico' | 'chat' | 'clima' | 'satelite' | 'epidemiologia';
 // Filtros disponíveis no histórico local de diagnósticos
 type HistoryFilter = 'todos' | 'mandioca' | 'milho' | 'alertas';
 
@@ -113,6 +114,17 @@ export function DashboardView({
 
   // Secção ativa e cultura selecionada (Mandioca ou Milho)
   const [activeView, setActiveView] = useState<TabView>('diagnostico');
+  // Papel do utilizador autenticado (controla o acesso ao Painel Epidemiológico)
+  const [papel, setPapel] = useState<string | null>(getPapel());
+  const podeVerPainel = papel === 'extensionista' || papel === 'administrador';
+  // Itens de navegação: o Painel Epidemiológico só aparece para técnicos autenticados
+  const navItems: Array<[TabView, string, string]> = [
+    ['diagnostico', 'document_scanner', 'Diagnóstico'],
+    ['chat', 'forum', 'Chat'],
+    ['clima', 'partly_cloudy_day', 'Clima'],
+    ['satelite', 'location_on', 'Parcela'],
+    ...(podeVerPainel ? [['epidemiologia', 'monitoring', 'Painel'] as [TabView, string, string]] : []),
+  ];
   const [crop, setCrop] = useState<CropId>('mandioca');
 
   // Localização real (GPS, pesquisa ou seleção predefinida)
@@ -639,14 +651,7 @@ export function DashboardView({
           {/* Segmented Control (Desktop apenas) */}
           <nav aria-label="Navegação principal" className="hidden md:flex items-center">
             <div role="tablist" aria-label="Secções" className="inline-flex items-center gap-1 p-1 rounded-full apple-glass-well">
-              {(
-                [
-                  ['diagnostico', 'document_scanner', 'Diagnóstico'],
-                  ['chat', 'forum', 'Chat'],
-                  ['clima', 'partly_cloudy_day', 'Clima'],
-                  ['satelite', 'location_on', 'Parcela'],
-                ] as const
-              ).map(([id, icon, label]) => {
+              {navItems.map(([id, icon, label]) => {
                 const active = activeView === id;
                 return (
                   <button
@@ -1233,6 +1238,7 @@ export function DashboardView({
                   persistHistory={persistHistory}
                   onNotify={onNotify}
                   isOnline={isOnline}
+                  onSessaoMudou={() => setPapel(getPapel())}
                 />
               </div>
             </section>
@@ -1586,22 +1592,22 @@ export function DashboardView({
               </article>
             </section>
           )}
+
+          {/* PAINEL 5: PAINEL EPIDEMIOLÓGICO (extensionistas e administradores) */}
+          {activeView === 'epidemiologia' && (
+            <EpidemiologyView isOnline={isOnline} onNotify={onNotify} />
+          )}
         </main>
       </div>
 
       {/* Barra inferior flutuante estilo iOS (apenas para ecrãs móveis) */}
       <nav
         aria-label="Navegação móvel"
-        className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full apple-glass-elevated px-2 py-1.5 grid grid-cols-4 gap-1"
+        className={`md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full apple-glass-elevated px-2 py-1.5 grid gap-1 ${
+          podeVerPainel ? 'grid-cols-5' : 'grid-cols-4'
+        }`}
       >
-        {(
-          [
-            ['diagnostico', 'document_scanner', 'Diagnóstico'],
-            ['chat', 'forum', 'Chat'],
-            ['clima', 'partly_cloudy_day', 'Clima'],
-            ['satelite', 'location_on', 'Parcela'],
-          ] as const
-        ).map(([id, icon, label]) => {
+        {navItems.map(([id, icon, label]) => {
           const active = activeView === id;
           return (
             <button

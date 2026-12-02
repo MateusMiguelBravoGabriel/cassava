@@ -1,7 +1,7 @@
 // Cartão de Sessão & Sincronização (Fase 3)
 // Login/registro JWT, envio manual e contagem de registos pendentes.
 import {useState} from 'react';
-import {apiLogin, apiRegister, getToken, setToken, syncPending, marcarSincronizados} from '../utils/syncService';
+import {apiLogin, apiRegister, getPapel, getToken, setPapel, setToken, syncPending, marcarSincronizados} from '../utils/syncService';
 import type {HistoryRecord} from '../types/agro';
 
 interface SyncCardProps {
@@ -9,9 +9,10 @@ interface SyncCardProps {
   persistHistory: (items: HistoryRecord[]) => void;
   onNotify: (msg: string) => void;
   isOnline: boolean;
+  onSessaoMudou?: () => void;
 }
 
-export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCardProps) {
+export function SyncCard({history, persistHistory, onNotify, isOnline, onSessaoMudou}: SyncCardProps) {
   const [temToken, setTemToken] = useState<boolean>(() => getToken() !== null);
   const [modo, setModo] = useState<'login' | 'registo'>('login');
   const [nome, setNome] = useState('');
@@ -32,8 +33,10 @@ export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCard
       }
       const resposta = await apiLogin(email, password);
       setToken(resposta.access_token);
+      setPapel(resposta.papel);
       setTemToken(true);
       onNotify('Sessão iniciada. Sincronização automática ativa.');
+      onSessaoMudou?.();
       await sincronizar();
     } catch (ex) {
       onNotify(ex instanceof Error ? ex.message : 'Erro na autenticação.');
@@ -92,7 +95,9 @@ export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCard
             type="button"
             onClick={() => {
               setToken(null);
+              setPapel(null);
               setTemToken(false);
+              onSessaoMudou?.();
               onNotify('Sessão terminada.');
             }}
             className="px-4 py-2 rounded-full apple-pill-btn text-xs font-semibold"
