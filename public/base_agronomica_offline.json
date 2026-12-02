@@ -1,0 +1,296 @@
+[
+  {
+    "id": "mandioca-cmd",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["mosaico", "cmd", "amarelo", "clorose", "folha deformada", "encarquilhada", "mosca-branca", "bemisia", "virus", "maniva", "macaxeira", "aipim"],
+    "titulo": "Mosaico da Mandioca (CMD — Cassava Mosaic Disease)",
+    "resposta": "Sintomas: manchas em mosaico verde-claro e amarelo nos folíolos, redução da área foliar, folhas torcidas ou assimétricas e nanismo quando a infeção ocorre cedo. Causa e transmissão: vírus (begomovírus) transmitido pela mosca-branca (Bemisia tabaci) e pelo plantio de manivas-semente retiradas de plantas doentes. Nível de ação: inspeção nos primeiros 90 dias após o plantio. Manejo prático: arranque e destrua imediatamente plantas jovens muito afetadas (roguing), faça seleção rigorosa de manivas apenas em talhões sadios, elimine plantas hospedeiras nas bordaduras e adote variedades tolerantes ou resistentes recomendadas para a sua região."
+  },
+  {
+    "id": "mandioca-cbb",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["bacteriose", "cbb", "queima", "mancha angular", "aquosa", "murcha", "ponteiro", "goma", "exsudacao", "chuva", "xanthomonas", "macaxeira"],
+    "titulo": "Bacteriose da Mandioca (CBB — Xanthomonas phaseoli pv. manihotis)",
+    "resposta": "Sintomas: manchas angulares de aspeto encharcado na face inferior das folhas que escurecem para castanho-preto, seca dos folíolos, queda foliar intensa, murcha súbita dos ponteiros e exsudação de goma amarelada no caule. Transmissão: respingos de chuva com vento, ferramentas de corte contaminadas e manivas infetadas. Manejo prático: evite circular ou capinar o talhão com folhagem molhada de chuva ou orvalho, pode e queime/enterre longe os ponteiros afetados, desinfete facões com solução de água sanitária (hipoclorito a 2%) entre plantas e faça rotação de culturas por pelo menos 1 ano em áreas com histórico grave."
+  },
+  {
+    "id": "mandioca-cbsd",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["estriado castanho", "cbsd", "nervura amarela", "raiz podre", "cortica", "necrose raiz", "virus", "estria", "polpa escura"],
+    "titulo": "Estriado Castanho da Mandioca (CBSD)",
+    "resposta": "Sintomas: clorose amarelada acompanhando as nervuras secundárias e terciárias das folhas mais velhas (muitas vezes sem deformar a folha), estrias escuras acastanhadas nos ramos verdes e necrose seca marrom tipo cortiça no interior das raízes tuberosas. Impacto: reduz fortemente a qualidade comercial e alimentar das raízes mesmo quando a parte aérea parece pouco afetada. Manejo prático: antecipe a colheita em talhões atingidos antes que a necrose avance na raiz, elimine restos de plantas doentes, nunca utilize manivas dessa parcela para replantio e adote cultivares tolerantes."
+  },
+  {
+    "id": "mandioca-cgm",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["acaro", "acaro verde", "cgm", "ponteiro", "broto pequeno", "pontilhado", "seca", "estiagem", "poeira", "mononychellus", "folha estreita"],
+    "titulo": "Ácaro Verde da Mandioca (CGM — Mononychellus tanajoa)",
+    "resposta": "Sintomas: pontilhado amarelado fino nas folhas novas do ponteiro que depois ficam estreitas, deformadas e com aspeto bronzeado ou prateado; em ataques severos o broto terminal seca e cai. Condições favoráveis: tempo seco, quente e estradas com muita poeira junto à lavoura. Manejo prático: observe a face inferior das folhas apicais com lupa, plante no início da época chuvosa para que a planta tenha bom enraizamento antes da seca, preserve ácaros predadores (Phytoseiidae) evitando inseticidas não seletivos e mantenha cobertura morta no solo."
+  },
+  {
+    "id": "mandioca-podridao-radicular",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["podridao", "raiz mole", "encharcado", "solo umido", "murcha", "fusarium", "phytophthora", "cheiro forte", "drenagem"],
+    "titulo": "Podridão Radicular da Mandioca (Mole e Seca)",
+    "resposta": "Sintomas: amarelecimento e murcha rápida das folhas acompanhados de apodrecimento mole com cheiro fétido (Phytophthora/Pythium) ou podridão seca escura nas raízes (Fusarium/Scytalidium). Causa principal: solos mal drenados, compactados ou com excesso de água acumulada. Manejo prático: plante sobre camalhões ou leiras em áreas sujeitas a encharcamento, descompacte o solo antes do plantio, faça rotação com gramíneas (milho, sorgo ou milheto) por 1 a 2 ciclos e evite ferir as raízes durante a capina."
+  },
+  {
+    "id": "mandioca-percevejo-cochonilha",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["percevejo de renda", "cochonilha", "algodao branco", "fumagina", "folha inferior", "praga", "sugador", "vatiga"],
+    "titulo": "Percevejo-de-Renda e Cochonilha na Mandioca",
+    "resposta": "Sintomas: o percevejo-de-renda (Vatiga spp.) causa pontuações amareladas a avermelhadas na face superior das folhas medianas e inferiores, com excrementos escuros na página inferior. Já a cochonilha forma colónias brancas algodonosas nos brotos e nós do caule, encarquilhando o ponteiro. Manejo prático: selecione e trate/limpe manivas antes do plantio descartando material com cochonilhas, preserve joaninhas e vespinhas parasitoides e elimine focos iniciais isolados nas bordas."
+  },
+  {
+    "id": "mandioca-mosca-do-broto",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["mosca do broto", "broto morto", "larva ponteiro", "silba", "neosilba", "exsudato escuro"],
+    "titulo": "Mosca-do-Broto da Mandioca (Neosilba perezi)",
+    "resposta": "Sintomas: morte do broto apical com exsudação amarelada ou marrom na ponta do ramo, causando superbrotamento lateral quando a planta tenta compensar a perda do ponteiro. Ao abrir o broto morto nota-se pequena larva esbranquiçada. Manejo prático: ataques isolados em plantas já desenvolvidas raramente reduzem a produção de raízes; pode apenas ponteiros muito atacados em viveiros de manivas e mantenha boa adubação para recuperação rápida."
+  },
+  {
+    "id": "mandioca-antracnose-superalongamento",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["antracnose", "cancro", "superalongamento", "ramo comprido", "caule rachado", "lesao funda"],
+    "titulo": "Antracnose e Superalongamento na Mandioca",
+    "resposta": "Sintomas: na antracnose surgem cancros profundos e escuros nos caules jovens e murcha foliar em períodos muito húmidos. No superalongamento (Sphaceloma manihoticola) os entrenós alongam-se anormalmente deixando a planta fina e alta, com crostas nos pecíolos e nervuras. Manejo prático: selecione manivas sadias de terço médio do caule, evite áreas de baixada muito abafadas e adote variedades tolerantes."
+  },
+  {
+    "id": "mandioca-deficiencia-npk",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["deficiencia", "nutriente", "potassio", "nitrogenio", "fosforo", "folha velha amarela", "borda queimada", "adubacao", "solo pobre"],
+    "titulo": "Deficiências de Nitrogênio, Fósforo e Potássio na Mandioca",
+    "resposta": "Diagnóstico nutricional: falta de Nitrogênio (N) deixa folhas velhas uniformemente verde-pálidas a amarelas e reduz o porte; falta de Fósforo (P) deixa folhas baixas verde-escuras com tons arroxeadas e pouco enraizamento inicial; falta de Potássio (K) provoca amarelecimento e necrose nas bordas das folhas inferiores, reduzindo fortemente o teor de amido nas raízes. Manejo: faça análise de solo, corrija acidez com calcário se pH < 5,5 e aplique adubação potássica e orgânica equilibrada."
+  },
+  {
+    "id": "mandioca-colheita-maniva",
+    "culturas": ["mandioca"],
+    "palavras_chave": ["maniva", "semente", "plantio", "espacamento", "preparo", "estaca", "brotacao"],
+    "titulo": "Seleção e Preparo de Manivas-Semente Sadias",
+    "resposta": "Boas práticas para evitar viroses e bacteriose na origem: escolha manivas maduras do terço médio da haste (8 a 12 meses de idade), com 15 a 20 cm de comprimento e 5 a 7 gemas visíveis. Descarte hastes com estrias escuras, goma, cancros ou cochonilhas. Plante na horizontal a 5–10 cm de profundidade no início das chuvas com espaçamento médio de 1,0 m × 0,8–1,0 m."
+  },
+  {
+    "id": "milho-mancha-cinzenta",
+    "culturas": ["milho"],
+    "palavras_chave": ["mancha cinzenta", "cercosporiose", "cercospora", "lesao retangular", "nervura", "palhada", "fungo", "cinza"],
+    "titulo": "Mancha Cinzenta do Milho (Cercosporiose — Cercospora zeae-maydis)",
+    "resposta": "Sintomas: manchas estreitas e retangulares (de cor acinzentada a castanho-clara), rigorosamente delimitadas pelas nervuras paralelas da folha, iniciando nas folhas inferiores e subindo para a espiga. Condições favoráveis: alta humidade relativa (>80%), temperaturas de 22–30°C e plantio contínuo sobre palhada infetada. Manejo prático: rotacione com soja, feijão ou algodão; escolha híbridos com bom nível de resistência; monitore antes do pendoamento e consulte agrônomo caso atinja folhas próximas à espiga."
+  },
+  {
+    "id": "milho-ferrugem-comum",
+    "culturas": ["milho"],
+    "palavras_chave": ["ferrugem", "ferrugem comum", "pustula", "po marrom", "puccinia sorghi", "orvalho", "altitude"],
+    "titulo": "Ferrugem Comum do Milho (Puccinia sorghi)",
+    "resposta": "Sintomas: pústulas alongadas marrom-canela presentes tanto na face superior quanto na inferior da folha, que rompem a epiderme e soltam pó escuro ao passar os dedos. Favorecida por temperaturas amenas (16–23°C) e orvalho frequente. Manejo prático: utilize cultivares resistentes, evite adubação nitrogenada excessiva sem potássio e avalie a severidade nas folhas acima da espiga no pré-florescimento."
+  },
+  {
+    "id": "milho-ferrugem-polissora",
+    "culturas": ["milho"],
+    "palavras_chave": ["ferrugem polissora", "puccinia polysora", "po alaranjado", "calor", "pustula circular"],
+    "titulo": "Ferrugem Polissora do Milho (Puccinia polysora)",
+    "resposta": "Sintomas: pústulas pequenas, circulares e de cor amarelo-alaranjada viva, concentradas principalmente na face superior da folha, evoluindo para marrom-escuras no fim do ciclo. Diferente da ferrugem comum, ocorre com força em climas quentes (25–30°C) e húmidos e causa secamento rápido da planta. Manejo prático: use híbridos tolerantes em safrinhas quentes e faça monitoramento semanal a partir de V8."
+  },
+  {
+    "id": "milho-queima-norte",
+    "culturas": ["milho"],
+    "palavras_chave": ["queima do norte", "turcicum", "helmintosporiose", "charuto", "elipse", "necrose grande", "exserohilum"],
+    "titulo": "Queima do Norte / Mancha de Turcicum (Exserohilum turcicum)",
+    "resposta": "Sintomas: lesões grandes e alongadas em formato de charuto ou elipse (2,5 a 15 cm), inicialmente verde-acinzentadas e depois cor de palha seca, que podem coalescer e secar toda a folha. Condições favoráveis: noites frescas, neblina e molhamento foliar prolongado. Manejo prático: faça rotação com leguminosas para decompor a palhada de milho, evite baixadas frias com variedades suscetíveis e monitore até o estádio R3."
+  },
+  {
+    "id": "milho-mancha-branca",
+    "culturas": ["milho"],
+    "palavras_chave": ["mancha branca", "phaeosphaeria", "pantoea", "pinta branca", "folha seca", "chuva"],
+    "titulo": "Mancha Branca do Milho (Complexo Phaeosphaeria / Pantoea)",
+    "resposta": "Sintomas: manchas inicialmente verde-claras e aquosas que rapidamente ficam secas, arredondadas a oblongas, de cor branco-palha com bordos escuros bem definidos; surgem primeiro nas folhas inferiores e progridem muito rápido após chuvas frequentes. Manejo prático: escolha híbridos resistentes, ajuste a época de semeadura para fugir de picos chuvosos no pendoamento e mantenha equilíbrio nutricional com potássio."
+  },
+  {
+    "id": "milho-enfezamento-cigarrinha",
+    "culturas": ["milho"],
+    "palavras_chave": ["enfezamento", "cigarrinha", "dalbulus", "folha vermelha", "arroxeada", "espiga chocha", "perfilhamento", "listra", "molicute"],
+    "titulo": "Enfezamento do Milho e Cigarrinha (Dalbulus maidis)",
+    "resposta": "Sintomas: avermelhamento intenso nas margens e pontas das folhas (enfezamento vermelho) ou estrias cloróticas na base foliar (enfezamento pálido), encurtamento dos entrenós, superbrotamento e múltiplas espigas pequenas sem grãos. Transmissão: cigarrinha-do-milho infetando plantas jovens entre emergência (VE) e V6. Manejo prático: elimine todo o milho voluntário/tiguera antes de plantar, sincronize a época de plantio com vizinhos, use sementes tratadas e monitore cigarrinhas no cartucho até V8."
+  },
+  {
+    "id": "milho-lagarta-cartucho",
+    "culturas": ["milho"],
+    "palavras_chave": ["lagarta", "cartucho", "spodoptera", "folha raspada", "furo", "serragem", "fezes", "praga"],
+    "titulo": "Lagarta-do-Cartucho do Milho (Spodoptera frugiperda)",
+    "resposta": "Sintomas: folhas jovens com raspagens translúcidas ('janelas') evoluindo para furos grandes e irregulares no cartucho cheios de excrementos granulados parecidos com serragem. Nível de controle: amostre 20 plantas em 5 pontos do talhão; se 20% ou mais mostrarem folhas raspadas e lagartas pequenas (<1,5 cm), intervenha rapidamente. Manejo prático: controle biológico com Bacillus thuringiensis (Bt), Baculovirus ou liberações de Trichogramma, além de pulverização direcionada ao cartucho no fim da tarde quando indicada por técnico."
+  },
+  {
+    "id": "milho-percevejo-barriga-verde",
+    "culturas": ["milho"],
+    "palavras_chave": ["percevejo", "barriga verde", "dichelops", "planta charuto", "furo simetrico", "perfilho", "emergencia"],
+    "titulo": "Percevejo Barriga-Verde na Fase Inicial do Milho",
+    "resposta": "Sintomas: furos simétricos com halo amarelo nas folhas que desenrolam do cartucho, plantas atrofiadas com aparência de 'charuto' e perfilhamento excessivo devido à picada do percevejo no colmo jovem (VE a V4). Manejo prático: controle plantas daninhas e restos de soja antes do plantio (dessecação antecipada), faça tratamento de sementes e inspecione a base das plântulas logo após a emergência."
+  },
+  {
+    "id": "milho-deficiencia-nitrogenio",
+    "culturas": ["milho"],
+    "palavras_chave": ["deficiencia", "nitrogenio", "amarelo em v", "folha baixa amarela", "adubo", "ureia", "clorose", "nervura amarela"],
+    "titulo": "Deficiência de Nitrogênio (N) no Milho",
+    "resposta": "Sintomas característicos: amarelecimento que começa na ponta das folhas mais velhas (baixeiras) e avança ao longo da nervura central formando um 'V' invertido, enquanto as margens permanecem inicialmente verdes. Diferencia-se da deficiência de potássio (que queima as bordas externas). Manejo prático: aplique adubação nitrogenada de cobertura entre V4 e V8 sobre solo húmido ou incorporada para evitar perda por volatilização da ureia."
+  },
+  {
+    "id": "milho-deficiencia-potassio",
+    "culturas": ["milho"],
+    "palavras_chave": ["potassio", "borda amarela", "borda seca", "queima margem", "folha velha", "colmo fraco", "acamamento"],
+    "titulo": "Deficiência de Potássio (K) no Milho",
+    "resposta": "Sintomas: amarelecimento seguido de necrose (aspeto queimado) começando nas pontas e avançando pelas bordas externas das folhas mais velhas, enquanto o centro próximo à nervura permanece verde. Também aumenta o tombamento/acamamento e deixa a ponta da espiga mal granada. Manejo prático: corrija o potássio na semeadura conforme análise de solo (cloreto de potássio ou matéria orgânica/cinzas bem distribuídas)."
+  },
+  {
+    "id": "milho-deficiencia-fosforo-zinco",
+    "culturas": ["milho"],
+    "palavras_chave": ["fosforo", "roxo", "arroxeada", "zinco", "faixa branca", "listra branca", "deficiencia", "crescimento lento", "entrenó curto"],
+    "titulo": "Deficiências de Fósforo (P) e Zinco (Zn) no Milho",
+    "resposta": "Diagnóstico diferencial: na falta de Fósforo (P), folhas jovens/inferiores ganham coloração arroxeada ou avermelhada nas bordas, comum em solos ácidos, frios ou compactados. Na falta de Zinco (Zn), surgem faixas largas esbranquiçadas ou amarelo-pálidas paralelas à nervura central nas folhas novas, com entrenós muito curtos. Manejo prático: realize calagem equilibrada sem excesso superficial, aplique fósforo no sulco de plantio e forneça zinco via sementes ou adubação foliar em V3–V5."
+  },
+  {
+    "id": "milho-podridao-espiga-micotoxinas",
+    "culturas": ["milho"],
+    "palavras_chave": ["podridao espiga", "fusarium", "diplodia", "grao ardido", "mofo espiga", "colheita"],
+    "titulo": "Podridão da Espiga e Grãos Ardidos no Milho",
+    "resposta": "Sintomas: grãos descoloridos, mofados (branco, rosado ou cinzento) na ponta ou base da espiga, reduzindo o peso e gerando risco de micotoxinas. Causada por fungos (Fusarium, Stenocarpella/Diplodia, Gibberella) favorecidos por chuvas no fim do ciclo e danos de lagarta-da-espiga. Manejo prático: colha assim que atingir maturidade e humidade segura, controle pragas da espiga, evite deixar espigas tombadas no chão e seque os grãos rapidamente após a colheita."
+  },
+  {
+    "id": "tomate-requeima",
+    "culturas": ["tomate"],
+    "palavras_chave": ["requeima", "mela", "phytophthora", "mancha escura", "aquosa", "mofo branco", "chuva", "frio"],
+    "titulo": "Requeima do Tomateiro (Phytophthora infestans)",
+    "resposta": "Sintomas: manchas grandes irregulares de aspeto encharcado e verde-escuro a marrom nas folhas e hastes, com bolor esbranquiçado na face inferior em manhãs húmidas; avança muito rápido em clima ameno (15–22°C) e chuvoso, podendo destruir o tomateiro em poucos dias. Manejo prático: evite irrigação por aspersão à noite, faça condução e desbrota para ventilar a copa, elimine plantas muito afetadas e adote proteção preventiva recomendada em épocas frias e chuvosas."
+  },
+  {
+    "id": "tomate-pinta-preta",
+    "culturas": ["tomate"],
+    "palavras_chave": ["pinta preta", "alternaria", "aneis concentricos", "alvo", "folha velha", "amarela"],
+    "titulo": "Pinta-Preta do Tomateiro (Alternaria solani)",
+    "resposta": "Sintomas: manchas circulares escuras nas folhas mais velhas com anéis concêntricos nítidos em forma de 'alvo', rodeadas por halo amarelo que provoca desfolha progressiva da base para o topo. Manejo prático: irrigue por gotejamento na base, adube equilibradamente com cálcio e potássio, remova folhas baixeiras muito doentes e rotacione por 2–3 anos sem batata, pimentão ou beringela."
+  },
+  {
+    "id": "tomate-mosca-branca-traca",
+    "culturas": ["tomate"],
+    "palavras_chave": ["mosca branca", "traca", "tuta absoluta", "mina", "galeria", "enrolamento", "geminivirus", "fruto furado"],
+    "titulo": "Mosca-Branca e Traça-do-Tomateiro (Tuta absoluta)",
+    "resposta": "Diagnóstico diferencial: a mosca-branca suga a seiva e transmite begomovírus (folhas novas amareladas, espessas e enroladas para cima). A traça-do-tomateiro abre galerias transparentes dentro das folhas e perfura os frutos próximo ao cálice. Manejo prático: instale armadilhas adesivas amarelas e feromónio sexual, faça catação inicial de folhas minadas e frutos brocados e associe controle biológico (Trichogramma / Beauveria)."
+  },
+  {
+    "id": "tomate-fundo-preto-calcio",
+    "culturas": ["tomate"],
+    "palavras_chave": ["fundo preto", "podridao apical", "calcio", "rega irregular", "fruto mancha base"],
+    "titulo": "Podridão Apical (Fundo-Preto) no Tomate",
+    "resposta": "Sintomas: mancha escura, seca e afundada na base (ápice) do fruto verde ou em amadurecimento. Não é doença de fungo nem bactéria: é distúrbio fisiológico por falta de Cálcio disponível na planta, frequentemente provocado por oscilações bruscas entre solo seco e encharcado ou excesso de nitrogénio amoniacal. Manejo prático: regularize a frequência da rega, faça calagem correta antes do plantio e aplique cálcio foliar preventivo nos primeiros cachos."
+  },
+  {
+    "id": "batata-requeima",
+    "culturas": ["batata"],
+    "palavras_chave": ["requeima", "mela", "batata", "mancha escura", "necrose", "tuberculo", "chuva", "neblina"],
+    "titulo": "Requeima da Batata (Mela — Phytophthora infestans)",
+    "resposta": "Sintomas: manchas verde-escuras encharcadas que escurecem rapidamente nas bordas dos folíolos, formando anel acinzentado/esbranquiçado na face inferior com odor característico; esporos lavados pela chuva atingem e apodrecem os tubérculos no solo. Manejo prático: faça amontoa alta para cobrir bem os tubérculos, plante batata-semente certificada, elimine batatas voluntárias e redobre inspeções em períodos de neblina."
+  },
+  {
+    "id": "batata-murcha-bacteriana",
+    "culturas": ["batata"],
+    "palavras_chave": ["murcha bacteriana", "ralstonia", "canela preta", "pus bacteriano", "vaso escuro", "sol quente", "teste do copo"],
+    "titulo": "Murcha Bacteriana e Canela-Preta na Batata",
+    "resposta": "Sintomas: murcha repentina da planta verde nas horas quentes do dia mesmo com solo húmido. Teste rápido no campo: corte o caule limpo próximo à base e mergulhe num copo transparente com água limpa; em 2–5 minutos escorrem filetes brancos leitosos de bactérias (Ralstonia). Na canela-preta (Pectobacterium), a base do caule fica preta, mole e com mau cheiro. Manejo prático: arranque imediatamente as plantas doentes com o solo ao redor, não reutilize tubérculos para semente e faça rotação longa com milho ou pastagens."
+  },
+  {
+    "id": "batata-pinta-preta-deficiencia",
+    "culturas": ["batata"],
+    "palavras_chave": ["pinta preta", "alternaria", "magnesio", "potassio", "anel concentrico", "folha seca"],
+    "titulo": "Pinta-Preta e Deficiências Foliares na Batata",
+    "resposta": "Diagnóstico diferencial: a pinta-preta forma manchas marrons delimitadas por nervuras com anéis concêntricos escuros nas folhas baixeiras; já a deficiência de Magnésio amarela entre as nervuras mantendo uma faixa verde ao longo das bordas. Manejo prático: mantenha nutrição balanceada com cálcio, potássio e magnésio e faça rotação de 3 anos sem solanáceas."
+  },
+  {
+    "id": "cafe-ferrugem",
+    "culturas": ["cafe"],
+    "palavras_chave": ["ferrugem", "po alaranjado", "hemileia", "desfolha", "face inferior", "amarelo", "cafeeiro"],
+    "titulo": "Ferrugem Alaranjada do Cafeeiro (Hemileia vastatrix)",
+    "resposta": "Sintomas: manchas cloróticas amarelo-pálidas na face superior da folha que correspondem a massas pulverulentas de esporos alaranjados na face inferior, provocando queda severa de folhas e seca dos ramos produtivos. Manejo prático: realize podas de abertura para ventilação e entrada de luz, amostre mensalmente 100 folhas por talhão no período chuvoso (nível de atenção a partir de 5% de incidência) e adote cultivares resistentes como Catucaí ou Paraíso em novas áreas."
+  },
+  {
+    "id": "cafe-cercosporiose",
+    "culturas": ["cafe"],
+    "palavras_chave": ["cercosporiose", "olho pardo", "mancha olho", "fruto chocho", "sol pleno", "deficiencia", "cafeeiro"],
+    "titulo": "Cercosporiose (Olho-Pardo) do Cafeeiro",
+    "resposta": "Sintomas: manchas circulares marrom-escuras com centro acinzentado claro e halo amarelo ('olho-pardo') nas folhas, além de manchas escuras deprimidas nos frutos que causam queda precoce e grãos chochos. Agrava-se em lavouras com falta de Nitrogénio, Potássio ou Cálcio, excesso de sol e seca. Manejo prático: corrija a nutrição, mantenha matéria orgânica e cobertura vegetal nas entrelinhas e proteja mudas no viveiro."
+  },
+  {
+    "id": "cafe-bicho-mineiro-broca",
+    "culturas": ["cafe"],
+    "palavras_chave": ["bicho mineiro", "broca", "galeria", "fruto furado", "coroa", "mariposa", "besouro", "cafeeiro"],
+    "titulo": "Bicho-Mineiro e Broca-do-Café",
+    "resposta": "Diagnóstico diferencial: o bicho-mineiro (Leucoptera coffeella) forma lesões secas irregulares na folha que se esfarelam ao apertar (ocorre mais no tempo seco). A broca-do-café (Hypothenemus hampei) faz um pequeno furo circular na coroa do fruto, destruindo a semente. Manejo prático: faça colheita bem limpa e repasse para não deixar frutos caídos ou na árvore na entressafra, preserve vespas predadoras e monitore com armadilhas etanólicas."
+  },
+  {
+    "id": "feijao-antracnose",
+    "culturas": ["feijao"],
+    "palavras_chave": ["antracnose", "colletotrichum", "nervura escura", "vagem manchada", "afundada", "semente manchada", "feijoeiro"],
+    "titulo": "Antracnose do Feijoeiro (Colletotrichum lindemuthianum)",
+    "resposta": "Sintomas: escurecimento das nervuras na face inferior das folhas e lesões circulares escuras e fundas com bordo avermelhado nas vagens; em humidade alta forma massa rosada de esporos no centro. Transmite-se facilmente pela semente. Manejo prático: utilize sementes sadias e certificadas, faça rotação com milho por 2 safras e evite entrar na lavoura com plantas molhadas."
+  },
+  {
+    "id": "feijao-mosaico-dourado",
+    "culturas": ["feijao"],
+    "palavras_chave": ["mosaico dourado", "amarelo intenso", "mosca branca", "vagem deformada", "enanismo", "feijoeiro"],
+    "titulo": "Mosaico Dourado do Feijoeiro",
+    "resposta": "Sintomas: amarelecimento vivo brilhante entre as nervuras das folhas jovens, enrugamento foliar, nanismo e vagens deformadas com poucos grãos. Transmitido pela mosca-branca (Bemisia tabaci). Manejo prático: evite plantar feijão ao lado de lavouras velhas de soja/tomate com alta população de mosca-branca, adote cultivares tolerantes e faça monitoramento rigoroso nos primeiros 30 dias após a emergência."
+  },
+  {
+    "id": "feijao-mancha-angular-ferrugem",
+    "culturas": ["feijao"],
+    "palavras_chave": ["mancha angular", "ferrugem", "feijao", "quadrada", "pustula", "desfolha", "feijoeiro"],
+    "titulo": "Mancha Angular e Ferrugem do Feijoeiro",
+    "resposta": "Diagnóstico diferencial: a mancha angular (Pseudocercospora griseola) produz lesões cinzento-escuras em forma de polígono/quadrado limitadas pelas nervuras finas da folha. A ferrugem produz pequenas pústulas marrom-avermelhadas com halo claro. Manejo prático: incorpore ou decomponha restos culturais, faça rotação de culturas, adote espaçamento ventilado e monitore da pré-floração ao enchimento de vagens."
+  },
+  {
+    "id": "feijao-mofo-branco",
+    "culturas": ["feijao"],
+    "palavras_chave": ["mofo branco", "sclerotinia", "algodao branco", "podridao haste", "esclerodio", "feijoeiro", "irrigacao"],
+    "titulo": "Mofo-Branco no Feijoeiro (Sclerotinia sclerotiorum)",
+    "resposta": "Sintomas: podridão húmida nas hastes, pecíolos e vagens coberta por micélio branco semelhante a algodão e estruturas pretas duras (escleródios) dentro do caule, que podem sobreviver anos no solo. Favorecido por clima ameno, plantio muito adensado e irrigação excessiva na floração. Manejo prático: aumente o espaçamento entre linhas, reduza lâmina de água no florescimento, use sementes limpas e controle biológico preventivo com Trichoderma no solo."
+  },
+  {
+    "id": "banana-sigatoka",
+    "culturas": ["banana"],
+    "palavras_chave": ["sigatoka", "amarela", "negra", "estria", "faixa preta", "folha seca", "cacho pequeno", "bananeira"],
+    "titulo": "Sigatoka-Amarela e Sigatoka-Negra da Bananeira",
+    "resposta": "Sintomas: pequenas estrias amarelas (Sigatoka-amarela) ou marrom-avermelhadas na face inferior (Sigatoka-negra) paralelas às nervuras, que evoluem para manchas elípticas escuras e secamento prematuro de toda a folha. Reduz o peso do cacho e provoca maturação precoce dos frutos. Manejo prático: faça desfolha sanitária semanal (removendo partes necrosadas ou folhas com >50% afetada), melhore a drenagem do bananal, evite adensamento e adube bem com potássio."
+  },
+  {
+    "id": "banana-mal-do-panama",
+    "culturas": ["banana"],
+    "palavras_chave": ["mal do panama", "fusarium", "folha velha amarela", "saia", "pseudocaule rachado", "vaso marrom", "bananeira"],
+    "titulo": "Mal-do-Panamá (Murcha de Fusarium) na Bananeira",
+    "resposta": "Sintomas: amarelecimento progressivo das folhas mais velhas da borda para o centro, quebra do pecíolo formando 'saia' seca ao redor do pseudocaule, rachaduras longitudinais na base e descoloração marrom-avermelhada nos vasos internos ao cortar o pseudocaule/rizoma. Manejo prático: não existe cura química após infeção; nunca retire mudas de touceiras suspeitas, isole a área com desinfeção de ferramentas/calçados, corrija o pH do solo e replante cultivares resistentes."
+  },
+  {
+    "id": "banana-broca-deficiencia",
+    "culturas": ["banana"],
+    "palavras_chave": ["moleque", "broca", "rizoma", "cosmopolites", "tombamento", "potassio", "borda seca", "bananeira"],
+    "titulo": "Broca-do-Rizoma (Moleque) e Deficiência de Potássio na Banana",
+    "resposta": "Diagnóstico diferencial: o moleque-da-bananeira (Cosmopolites sordidus) abre galerias no rizoma enfraquecendo a touceira até tombar com vento ou peso do cacho; já a falta de potássio amarela rapidamente e seca as pontas das folhas velhas. Manejo prático: utilize iscas tipo 'telha' ou 'queijo' no pseudocaule cortado para monitorar e capturar adultos com Beauveria bassiana, limpe mudas antes do plantio e reforce a adubação potássica."
+  },
+  {
+    "id": "geral-controle-biologico",
+    "culturas": ["mandioca", "milho", "tomate", "batata", "cafe", "feijao", "banana"],
+    "palavras_chave": ["biologico", "trichoderma", "beauveria", "bacillus", "bt", "inimigo natural", "joaninha", "manejo integrado"],
+    "titulo": "Controle Biológico e Manejo Integrado de Pragas (MIP)",
+    "resposta": "Princípios práticos no campo: (1) preserve inimigos naturais (joaninhas, crisopídeos, vespas parasitoides e ácaros predadores) evitando pulverizações preventivas sem necessidade; (2) utilize Bacillus thuringiensis (Bt) para lagartas jovens, Beauveria bassiana para mosca-branca, cigarrinha e moleque-da-bananeira, e Trichoderma spp. no solo contra podridões radiculares e mofo-branco; (3) aplique bioinsumos sempre no fim da tarde para proteger os microrganismos do sol forte."
+  },
+  {
+    "id": "geral-solo-calagem-adubacao",
+    "culturas": ["mandioca", "milho", "tomate", "batata", "cafe", "feijao", "banana"],
+    "palavras_chave": ["solo", "calagem", "calcario", "ph", "acidez", "materia organica", "composto", "adubo", "compactacao"],
+    "titulo": "Saúde do Solo, Calagem e Resistência a Doenças",
+    "resposta": "Plantas bem nutridas toleram muito melhor pragas e doenças. Em solos ácidos (pH < 5,5), faça calagem incorporada 60–90 dias antes do plantio para neutralizar alumínio tóxico e fornecer Cálcio e Magnésio. Evite excesso de Nitrogénio isolado (que deixa tecidos tenros e atrai fungos e sugadores) e garanta bom fornecimento de Potássio e matéria orgânica curtida para melhorar a drenagem e a microbiota benéfica."
+  },
+  {
+    "id": "geral-boas-praticas-campo",
+    "culturas": ["mandioca", "milho", "tomate", "batata", "cafe", "feijao", "banana"],
+    "palavras_chave": ["fotografar", "foto", "diagnostico", "amostragem", "prevencao", "campo", "roguing", "rotacao"],
+    "titulo": "Boas Práticas de Fotografia, Amostragem e Prevenção em Campo",
+    "resposta": "Para diagnósticos mais precisos no aplicativo: aproxime a câmara a 20–30 cm de uma única folha, prefira luz natural difusa sem sombra do corpo e enquadre claramente a transição entre o tecido verde e a lesão. Na lavoura: caminhe em zigue-zague semanalmente avaliando 20 plantas por talhão, priorize sementes/manivas sadias, mantenha rotação de culturas e consulte um engenheiro agrônomo local antes de qualquer aplicação química."
+  }
+]

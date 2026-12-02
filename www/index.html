@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AgroDoença — Diagnóstico Offline-First</title>
+  <meta name="description" content="Diagnóstico fitossanitário 100% offline-first para Mandioca e Milho com visão computacional ONNX e chat agronômico local." />
+
+  <meta name="theme-color" content="#F6FBF2" />
+  <!-- Pré-carregamento imediato do tema (diurno/noturno) para evitar cintilação no arranque -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('agrodoenca_tema_v1');
+        var dark = t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
+          document.documentElement.classList.add('dark');
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', '#101510');
+        }
+      } catch (_) {}
+    })();
+  </script>
+
+  <!-- Configuração Tailwind CSS com modo noturno baseado na classe .dark -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'light-primary': '#00602A',
+            'light-primary-container': '#1B7A3C',
+            'light-background': '#F6FBF2',
+            'light-on-surface': '#181D18',
+            'light-on-surface-variant': '#3F493F'
+          },
+          fontFamily: {
+            'headline': ['"Red Hat Text"', 'system-ui', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'system-ui', 'sans-serif'],
+            'mono': ['"Red Hat Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Fontes locais/Google Fonts e motor ONNX Runtime Web com fallback CDN -->
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet" />
+  <script src="./ort.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js';document.head.appendChild(s);"></script>
+
+  <!-- Estilos Glassmorphism Apple (superfícies translúcidas diurnas e noturnas) -->
+  <style>
+    /* Fundo e tipografia base com transição suave entre temas */
+    body {
+      background-color: #F6FBF2;
+      color: #181D18;
+      font-family: "Instrument Sans", system-ui, -apple-system, sans-serif;
+      margin: 0;
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+    html.dark body {
+      background-color: #101510;
+      color: #DFE4DB;
+    }
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      overflow: hidden;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .apple-glass {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.56) 100%);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+        0 14px 36px -10px rgba(0, 60, 26, 0.09);
+    }
+    html.dark .apple-glass {
+      background: linear-gradient(155deg, rgba(28, 34, 28, 0.78) 0%, rgba(20, 25, 20, 0.62) 100%);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
+        inset 0 0 0 1px rgba(190, 202, 188, 0.12),
+        0 14px 36px -10px rgba(0, 0, 0, 0.45);
+    }
+    .apple-glass-elevated {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.66) 100%);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      box-shadow:
+        inset 0 1.5px 0 0 rgba(255, 255, 255, 0.98),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.65),
+        0 20px 48px -12px rgba(0, 60, 26, 0.12);
+    }
+    html.dark .apple-glass-elevated {
+      background: linear-gradient(160deg, rgba(32, 39, 32, 0.86) 0%, rgba(22, 27, 22, 0.74) 100%);
+      box-shadow:
+        inset 0 1.5px 0 0 rgba(255, 255, 255, 0.12),
+        inset 0 0 0 1px rgba(190, 202, 188, 0.14),
+        0 20px 48px -12px rgba(0, 0, 0, 0.55);
+    }
+    .apple-glass-well {
+      background: rgba(240, 245, 236, 0.58);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+      box-shadow:
+        inset 0 1px 2px 0 rgba(0, 40, 18, 0.06),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+    }
+    html.dark .apple-glass-well {
+      background: rgba(34, 41, 34, 0.62);
+      box-shadow:
+        inset 0 1px 2px 0 rgba(0, 0, 0, 0.35),
+        inset 0 0 0 1px rgba(190, 202, 188, 0.1);
+    }
+    .apple-pill-btn {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.68) 100%);
+      backdrop-filter: blur(16px) saturate(170%);
+      -webkit-backdrop-filter: blur(16px) saturate(170%);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+        0 2px 8px -2px rgba(0, 40, 18, 0.08);
+    }
+    html.dark .apple-pill-btn {
+      background: linear-gradient(180deg, rgba(44, 52, 44, 0.88) 0%, rgba(32, 38, 32, 0.74) 100%);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
+        0 2px 10px -2px rgba(0, 0, 0, 0.45);
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F6FBF2] dark:bg-[#101510] text-[#181D18] dark:text-[#DFE4DB] antialiased pb-24 md:pb-8">
+
+  <!-- Esferas botânicas difusas de fundo -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
+    <div class="absolute -top-36 -left-20 w-[32rem] h-[32rem] rounded-full bg-[#1B7A3C]/20 dark:bg-[#1B7A3C]/18 blur-3xl"></div>
+    <div class="absolute top-12 right-0 w-[30rem] h-[30rem] rounded-full bg-[#D3E8FF]/85 dark:bg-[#004A77]/20 blur-3xl"></div>
+    <div class="absolute -bottom-24 left-1/3 w-[28rem] h-[28rem] rounded-full bg-[#D8F5DF]/75 dark:bg-[#00602A]/18 blur-3xl"></div>
+  </div>
+
+  <!-- Banner flutuante de notificações (Toast) -->
+  <div id="toast-banner" role="status" aria-live="polite" hidden class="fixed bottom-20 md:bottom-5 right-5 z-50 px-4 py-2 rounded-full apple-glass-elevated border border-white/60 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold flex items-center gap-1.5 shadow-xl">
+    <span class="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">info</span>
+    <span id="toast-message"></span>
+  </div>
+
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 flex flex-col gap-5">
+
+    <!-- Cabeçalho compacto estilo Apple Glass em linha única -->
+    <header class="md:sticky md:top-4 z-30 rounded-full apple-glass-elevated px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">eco</span>
+        </div>
+        <span class="font-headline text-base sm:text-lg font-bold text-[#181D18] dark:text-[#DFE4DB] whitespace-nowrap">AgroDoença</span>
+      </div>
+
+      <nav aria-label="Navegação desktop" class="hidden md:flex items-center">
+        <div role="tablist" class="inline-flex items-center gap-1 p-1 rounded-full apple-glass-well">
+          <button role="tab" data-view="diagnostico" aria-selected="true" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm text-xs font-semibold whitespace-nowrap">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">document_scanner</span>
+            <span>Diagnóstico</span>
+          </button>
+          <button role="tab" data-view="chat" aria-selected="false" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[#3F493F] dark:text-[#BECABC] text-xs font-semibold whitespace-nowrap">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">forum</span>
+            <span>Chat</span>
+          </button>
+          <button role="tab" data-view="clima" aria-selected="false" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[#3F493F] dark:text-[#BECABC] text-xs font-semibold whitespace-nowrap">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">partly_cloudy_day</span>
+            <span>Clima</span>
+          </button>
+          <button role="tab" data-view="satelite" aria-selected="false" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[#3F493F] dark:text-[#BECABC] text-xs font-semibold whitespace-nowrap">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">location_on</span>
+            <span>Parcela</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div role="group" aria-label="Cultura" class="inline-flex items-center gap-0.5 p-0.5 rounded-full apple-glass-well shrink-0">
+          <button type="button" data-crop="mandioca" aria-pressed="true" class="px-2.5 sm:px-3 py-1 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm text-xs font-semibold whitespace-nowrap">Mandioca</button>
+          <button type="button" data-crop="milho" aria-pressed="false" class="px-2.5 sm:px-3 py-1 rounded-full text-[#3F493F] dark:text-[#BECABC] text-xs font-semibold whitespace-nowrap">Milho</button>
+        </div>
+        <button id="btn-theme-toggle" type="button" aria-label="Alternar modo diurno ou noturno" title="Alternar modo diurno / noturno" class="w-8 h-8 rounded-full apple-pill-btn flex items-center justify-center text-[#181D18] dark:text-[#DFE4DB]">
+          <span id="theme-toggle-icon" class="material-symbols-outlined text-base" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex flex-col gap-5">
+
+      <!-- PANEL 1: DIAGNÓSTICO IA -->
+      <section id="panel-diagnostico" role="tabpanel" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 flex flex-col gap-5">
+          <article class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+            <header class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 id="diag-crop-heading" class="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">Diagnóstico de Mandioca</h1>
+                <p id="engine-status-sub" class="text-sm text-[#3F493F] dark:text-[#BECABC]">Pré-processamento 224×224 local · pronto sem internet</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="onnx-upload-standalone" class="cursor-pointer px-3 py-1 rounded-full apple-pill-btn text-xs font-semibold text-[#00602A] dark:text-[#80DA91]">
+                  <span id="onnx-badge-label">+ Carregar .onnx</span>
+                  <input id="onnx-upload-standalone" type="file" accept=".onnx" class="sr-only" />
+                </label>
+                <span id="conn-badge" class="px-3 py-1 rounded-full apple-glass-well text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">Offline</span>
+              </div>
+            </header>
+
+            <!-- Estado vazio para captura real de foto no campo -->
+            <div id="diag-empty-state" class="rounded-2xl apple-glass-well p-6 sm:p-10 flex flex-col items-center justify-center text-center gap-4 min-h-64">
+              <div class="w-14 h-14 rounded-2xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center">
+                <span class="material-symbols-outlined text-3xl" aria-hidden="true">add_a_photo</span>
+              </div>
+              <div class="max-w-sm">
+                <p class="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">Fotografe uma folha no campo</p>
+                <p class="text-sm text-[#3F493F] dark:text-[#BECABC] mt-1">Aproxime a câmara a 20–30 cm de uma única folha com luz natural.</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <label for="leaf-camera" class="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-md text-sm font-semibold">
+                  <span class="material-symbols-outlined text-base" aria-hidden="true">photo_camera</span>
+                  <span>Tirar foto</span>
+                  <input id="leaf-camera" type="file" accept="image/*" capture="environment" class="sr-only" />
+                </label>
+                <label for="leaf-upload" class="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-sm font-semibold">
+                  <span class="material-symbols-outlined text-base text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">photo_library</span>
+                  <span>Galeria</span>
+                  <input id="leaf-upload" type="file" accept="image/*" class="sr-only" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Área ativa com imagem analisada, distribuição de classes e ações -->
+            <div id="diag-active-area" hidden class="flex flex-col gap-4">
+              <div class="relative rounded-2xl overflow-hidden border border-white/60 dark:border-white/10 bg-[#F0F5EC] dark:bg-[#181D18]">
+                <img id="diag-leaf-img" alt="Folha selecionada para análise" class="w-full h-64 sm:h-80 object-cover block" />
+                <canvas id="campo-preview-canvas" width="224" height="224" hidden class="absolute bottom-3 right-3 w-20 h-20 sm:w-24 sm:h-24 rounded-xl border-2 border-white shadow-lg"></canvas>
+                <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+                  <span id="diag-status-text" class="px-3 py-1 rounded-full bg-white/85 dark:bg-[#181D18]/85 backdrop-blur-md text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Pronto</span>
+                  <div class="flex items-center gap-1.5">
+                    <button id="toggle-prep-preview" type="button" aria-pressed="false" class="px-3 py-1 rounded-full bg-white/85 dark:bg-[#181D18]/85 backdrop-blur-md text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">224×224</button>
+                    <button id="btn-new-photo" type="button" class="px-3 py-1 rounded-full bg-[#2D322C]/85 backdrop-blur-md text-white text-xs font-semibold">Nova foto</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 id="diag-disease-title" class="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]"></h2>
+                    <span id="diag-disease-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
+                  </div>
+                  <p id="diag-disease-desc" class="text-sm text-[#3F493F] dark:text-[#BECABC] mt-1"></p>
+                </div>
+                <div class="text-right">
+                  <span class="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC] block">Confiança</span>
+                  <span id="diag-confidence" class="font-headline text-3xl font-bold text-[#00602A] dark:text-[#80DA91] tabular-nums"></span>
+                </div>
+              </div>
+
+              <div id="diag-uncertainty-banner" hidden class="p-3.5 rounded-2xl bg-[#FFECD6]/80 dark:bg-[#B25E00]/20 border border-[#D9822B]/30 text-[#4D2600] dark:text-[#FFECD6] flex items-start gap-2.5 text-xs sm:text-sm">
+                <span class="material-symbols-outlined text-base shrink-0 mt-0.5" aria-hidden="true">warning</span>
+                <span id="diag-uncertainty-text"></span>
+              </div>
+
+              <div id="diag-bars" class="p-4 rounded-2xl apple-glass-well flex flex-col gap-2"></div>
+
+              <footer class="flex flex-col gap-2.5 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60">
+                <input id="talhao-note" type="text" maxlength="60" placeholder="Talhão ou nota para o histórico (opcional)..." aria-label="Talhão ou nota opcional" class="w-full px-4 py-2 rounded-full apple-glass-well border-0 text-xs sm:text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487]" />
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button id="btn-ask-chat-from-diag" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold">
+                    <span class="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">forum</span>
+                    <span>Consultar no chat</span>
+                  </button>
+                  <button id="btn-save-history" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold">
+                    <span class="material-symbols-outlined text-sm" aria-hidden="true">bookmark_add</span>
+                    <span>Guardar no histórico</span>
+                  </button>
+                </div>
+              </footer>
+            </div>
+          </article>
+        </div>
+
+        <!-- Coluna Secundária: Recomendações imediatas e Histórico Local -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+          <article id="recs-card" hidden class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+            <h2 class="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">Ações recomendadas (48h)</h2>
+            <ul id="diag-recs" class="flex flex-col gap-2"></ul>
+          </article>
+
+          <!-- Cartão de Histórico Local com KPIs, filtros, pesquisa e exportação CSV -->
+          <article class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3.5">
+            <header class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">history</span>
+                <h2 class="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">Histórico local</h2>
+              </div>
+              <div id="history-actions" hidden class="flex items-center gap-1.5">
+                <button id="btn-export-csv" type="button" title="Exportar histórico em CSV" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#00602A] dark:text-[#80DA91]">
+                  <span class="material-symbols-outlined text-xs" aria-hidden="true">table_view</span>
+                  <span>CSV</span>
+                </button>
+                <button id="btn-clear-history" type="button" class="px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC]">Limpar</button>
+              </div>
+            </header>
+
+            <div id="history-empty" class="text-sm text-[#3F493F] dark:text-[#BECABC] p-4 rounded-2xl apple-glass-well">
+              Ainda não há diagnósticos guardados neste dispositivo. Analise uma folha e toque em Guardar no histórico.
+            </div>
+
+            <div id="history-controls" hidden class="flex flex-col gap-2.5">
+              <div class="grid grid-cols-3 gap-2">
+                <div class="px-3 py-2 rounded-2xl apple-glass-well text-center">
+                  <span class="text-[11px] text-[#3F493F] dark:text-[#BECABC] block">Total</span>
+                  <span id="hist-stat-total" class="font-headline text-base font-bold text-[#181D18] dark:text-[#DFE4DB] tabular-nums">0</span>
+                </div>
+                <div class="px-3 py-2 rounded-2xl apple-glass-well text-center">
+                  <span class="text-[11px] text-[#3F493F] dark:text-[#BECABC] block">Saudáveis</span>
+                  <span id="hist-stat-healthy" class="font-headline text-base font-bold text-[#00602A] dark:text-[#80DA91] tabular-nums">0</span>
+                </div>
+                <div class="px-3 py-2 rounded-2xl apple-glass-well text-center">
+                  <span class="text-[11px] text-[#3F493F] dark:text-[#BECABC] block">Alertas</span>
+                  <span id="hist-stat-alerts" class="font-headline text-base font-bold text-[#B25E00] dark:text-[#FFECD6] tabular-nums">0</span>
+                </div>
+              </div>
+
+              <div role="group" aria-label="Filtrar histórico" class="grid grid-cols-4 gap-1 p-1 rounded-full apple-glass-well">
+                <button type="button" data-hist-filter="todos" class="py-1 rounded-full text-[11px] font-semibold bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm">Todos</button>
+                <button type="button" data-hist-filter="mandioca" class="py-1 rounded-full text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC]">Mandioca</button>
+                <button type="button" data-hist-filter="milho" class="py-1 rounded-full text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC]">Milho</button>
+                <button type="button" data-hist-filter="alertas" class="py-1 rounded-full text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC]">Alertas</button>
+              </div>
+
+              <input id="history-search" type="search" hidden placeholder="Filtrar por doença, talhão ou cidade..." aria-label="Filtrar histórico" class="w-full px-3.5 py-1.5 rounded-full apple-glass-well border-0 text-xs text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487]" />
+            </div>
+
+            <p id="history-no-match" hidden class="text-xs text-[#3F493F] dark:text-[#BECABC] p-3 rounded-2xl apple-glass-well text-center">
+              Nenhum registo corresponde a este filtro.
+            </p>
+            <ul id="history-list" class="flex flex-col gap-2 max-h-96 overflow-y-auto pr-0.5"></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- PANEL 2: CHAT AGRONÔMICO 100% OFFLINE -->
+      <section id="panel-chat" role="tabpanel" hidden class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-8">
+          <article class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+            <header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
+              <div>
+                <h2 class="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">Chat Agronômico Offline</h2>
+                <p class="text-sm text-[#3F493F] dark:text-[#BECABC]">Mandioca, Milho, Tomate, Batata, Café, Feijão e Banana sem internet.</p>
+              </div>
+              <span id="chat-guides-count" class="px-3 py-1 rounded-full bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#003916] dark:text-[#ABFFB7] text-xs font-semibold">42 guias locais</span>
+            </header>
+
+            <div id="chat-messages" class="flex flex-col gap-3 max-h-[24rem] overflow-y-auto pr-1"></div>
+
+            <form id="chat-form" class="flex items-center gap-2 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60">
+              <input id="chat-input" type="text" placeholder="Descreva o sintoma ou cultura..." aria-label="Descreva o sintoma ou praga" class="flex-1 min-w-0 px-4 py-2.5 rounded-full apple-glass-well border-0 text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487]" />
+              <button type="submit" aria-label="Enviar pergunta" class="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-sm font-semibold shrink-0">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">send</span>
+                <span class="hidden sm:inline">Consultar</span>
+              </button>
+            </form>
+          </article>
+        </div>
+
+        <aside class="lg:col-span-4">
+          <article class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+            <h3 class="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">Temas rápidos</h3>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-chat-q="mosaico mandioca folha amarela" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Mosaico na mandioca</button>
+              <button type="button" data-chat-q="bacteriose mandioca ponteiro murcho" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Bacteriose (CBB)</button>
+              <button type="button" data-chat-q="mancha cinzenta milho cercosporiose" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Mancha cinzenta milho</button>
+              <button type="button" data-chat-q="lagarta do cartucho milho" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Lagarta-do-cartucho</button>
+              <button type="button" data-chat-q="deficiencia nitrogenio folha v milho" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Falta de Nitrogênio</button>
+              <button type="button" data-chat-q="requeima tomate mancha escura" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Requeima no tomate</button>
+              <button type="button" data-chat-q="ferrugem cafe po alaranjado" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Ferrugem do café</button>
+              <button type="button" data-chat-q="sigatoka banana folha seca" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Sigatoka na banana</button>
+              <button type="button" data-chat-q="enfezamento cigarrinha folha vermelha milho" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Enfezamento (milho)</button>
+              <button type="button" data-chat-q="controle biologico trichoderma beauveria bt" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Controle biológico (MIP)</button>
+              <button type="button" data-chat-q="calagem calcario solo acido ph" class="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">Calagem e solo</button>
+            </div>
+          </article>
+        </aside>
+      </section>
+
+      <!-- PANEL 3: CLIMA & RISCO (Open-Meteo real quando online + cálculo manual offline) -->
+      <section id="panel-clima" role="tabpanel" hidden class="flex flex-col gap-5">
+        <article class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="clima-loc-heading" class="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">Localidade: Malanje, Angola</h2>
+            <span id="clima-coords-label" class="font-mono text-xs text-[#3F493F] dark:text-[#BECABC] tabular-nums">-9.540, 16.341</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <form id="loc-form" class="relative flex items-center flex-1 min-w-48">
+              <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-[#3F493F] dark:text-[#BECABC] text-base pointer-events-none">search</span>
+              <input id="loc-search" type="search" placeholder="Pesquisar cidade..." aria-label="Pesquisar cidade" class="w-full pl-9 pr-4 py-2 rounded-full apple-glass-well border-0 text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487]" />
+            </form>
+            <button id="btn-gps" type="button" class="inline-flex items-center gap-1 px-4 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+              <span class="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">my_location</span>
+              <span>GPS</span>
+            </button>
+            <button type="button" data-preset-loc="Malanje, Angola|-9.540|16.341" class="px-3 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">Malanje</button>
+            <button type="button" data-preset-loc="Huambo, Angola|-12.776|15.739" class="px-3 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">Huambo</button>
+            <button type="button" data-preset-loc="Luanda, Angola|-8.839|13.289" class="px-3 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">Luanda</button>
+          </div>
+        </article>
+
+        <article id="clima-live-card" hidden class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-[#D3E8FF] dark:bg-[#004A77]/45 text-[#003355] dark:text-[#A3C9FF] flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl" aria-hidden="true">partly_cloudy_day</span>
+            </div>
+            <div>
+              <p id="clima-temp-main" class="font-headline text-3xl sm:text-4xl font-bold text-[#181D18] dark:text-[#DFE4DB] tabular-nums">--°C</p>
+              <p class="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">Dados ao vivo Open-Meteo</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-5">
+            <div><span class="text-xs text-[#3F493F] dark:text-[#BECABC] block">Humidade</span><span id="clima-hum-val" class="font-headline text-xl font-bold tabular-nums">--%</span></div>
+            <div><span class="text-xs text-[#3F493F] dark:text-[#BECABC] block">Vento</span><span id="clima-wind-val" class="font-headline text-xl font-bold tabular-nums">--</span></div>
+            <div><span class="text-xs text-[#3F493F] dark:text-[#BECABC] block">Chuva</span><span id="clima-rain-val" class="font-headline text-xl font-bold tabular-nums">--</span></div>
+          </div>
+        </article>
+
+        <article id="clima-7d-card" hidden class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+          <h3 class="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">Previsão de 7 dias e risco fitossanitário</h3>
+          <div id="clima-7d-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
+        </article>
+
+        <article class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+          <div>
+            <h3 class="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">Cálculo de risco em campo (Offline)</h3>
+            <p class="text-sm text-[#3F493F] dark:text-[#BECABC]">Informe os valores medidos no local para calcular o risco sem internet.</p>
+          </div>
+          <form id="manual-clima-form" class="flex flex-wrap items-end gap-3">
+            <label class="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
+              <span>Temperatura (°C)</span>
+              <input id="sim-temp" type="number" placeholder="Ex.: 26" class="w-28 px-3 py-2 rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]" />
+            </label>
+            <label class="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
+              <span>Humidade (%)</span>
+              <input id="sim-hum" type="number" placeholder="Ex.: 78" class="w-28 px-3 py-2 rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]" />
+            </label>
+            <label class="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
+              <span>Chuva (mm)</span>
+              <input id="sim-rain" type="number" step="0.5" placeholder="Ex.: 0" class="w-28 px-3 py-2 rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]" />
+            </label>
+            <button type="submit" class="px-5 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold">Calcular risco</button>
+          </form>
+          <div id="manual-risco-result" hidden class="p-4 rounded-2xl apple-glass-well flex flex-wrap items-center justify-between gap-2"></div>
+        </article>
+      </section>
+
+      <!-- PANEL 4: PARCELA -->
+      <section id="panel-satelite" role="tabpanel" hidden class="flex flex-col gap-5">
+        <article class="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+          <header class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">Localização da parcela</h2>
+              <p id="parcela-coords-text" class="text-sm text-[#3F493F] dark:text-[#BECABC]">Malanje, Angola · -9.5400, 16.3410</p>
+            </div>
+            <button id="btn-gps-parcela" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">my_location</span>
+              <span>Capturar GPS atual</span>
+            </button>
+          </header>
+
+          <div id="parcela-map-frame" class="rounded-2xl overflow-hidden border border-white/60 dark:border-white/10 h-80 bg-[#F0F5EC] dark:bg-[#181D18]"></div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Barra de navegação inferior flutuante estilo iOS (apenas móvel) -->
+  <nav aria-label="Navegação móvel" class="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full apple-glass-elevated px-2 py-1.5 grid grid-cols-4 gap-1">
+    <button data-view="diagnostico" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm">
+      <span class="material-symbols-outlined text-lg" aria-hidden="true">document_scanner</span>
+      <span class="text-[10px] font-semibold mt-0.5 leading-none">Diagnóstico</span>
+    </button>
+    <button data-view="chat" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-full text-[#3F493F] dark:text-[#BECABC]">
+      <span class="material-symbols-outlined text-lg" aria-hidden="true">forum</span>
+      <span class="text-[10px] font-semibold mt-0.5 leading-none">Chat</span>
+    </button>
+    <button data-view="clima" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-full text-[#3F493F] dark:text-[#BECABC]">
+      <span class="material-symbols-outlined text-lg" aria-hidden="true">partly_cloudy_day</span>
+      <span class="text-[10px] font-semibold mt-0.5 leading-none">Clima</span>
+    </button>
+    <button data-view="satelite" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-full text-[#3F493F] dark:text-[#BECABC]">
+      <span class="material-symbols-outlined text-lg" aria-hidden="true">location_on</span>
+      <span class="text-[10px] font-semibold mt-0.5 leading-none">Parcela</span>
+    </button>
+  </nav>
+
+  <!-- Lógica principal da aplicação standalone (ONNX Runtime, RAG offline, Clima, GPS e Histórico) -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Configuração embutida das classes e modelos CNN (atualizada por ./classes_campo.json se disponível)
+
+      const EMBEDDED_CLASSES = {
+        modelo_config: { input_size: 224, layout: 'NCHW', dtype: 'float32', normalization: '0_to_1' },
+        culturas: {
+          mandioca: {
+            nome: 'Mandioca',
+            modelo_arquivo: './modelo_mandioca.onnx',
+            classes: [
+              { id: 'cbb', index: 0, nome: 'Bacteriose da mandioca (CBB)', tipo: 'Bactéria', descricao: 'Manchas angulares aquosas nas folhas que evoluem para necrose e murcha dos ponteiros.', recomendacoes: ['Evitar circular no talhão com folhas molhadas.', 'Podar e destruir ramos com ponteiros murchos.', 'Usar apenas manivas sadias e desinfetar facões.'], chat_query: 'bacteriose mandioca' },
+              { id: 'cbsd', index: 1, nome: 'Estriado castanho (CBSD)', tipo: 'Vírus', descricao: 'Clorose ao longo das nervuras secundárias e necrose castanha nas raízes.', recomendacoes: ['Inspecionar raízes suspeitas.', 'Arrancar plantas sintomáticas (roguing).', 'Não reutilizar manivas desta área.'], chat_query: 'estriado castanho cbsd' },
+              { id: 'cgm', index: 2, nome: 'Ácaro verde da mandioca (CGM)', tipo: 'Ácaro', descricao: 'Pontilhado clorótico nos brotos novos e folhas apicais deformadas.', recomendacoes: ['Observar ponteiros na face inferior.', 'Evitar poeira nas bordaduras.', 'Preservar predadores naturais.'], chat_query: 'acaro verde cgm' },
+              { id: 'cmd', index: 3, nome: 'Mosaico da mandioca (CMD)', tipo: 'Vírus', descricao: 'Padrão clorótico amarelo-esverdeado em mosaico e distorção dos folíolos.', recomendacoes: ['Inspecionar plantas vizinhas quanto à mosca-branca.', 'Arrancar plantas jovens severamente afetadas.', 'Selecionar apenas estacas limpas e certificadas.'], chat_query: 'mosaico mandioca cmd' },
+              { id: 'healthy', index: 4, nome: 'Folha saudável', tipo: 'Saudável', descricao: 'Folíolos verdes e íntegros sem lesões aparentes.', recomendacoes: ['Manter monitoramento semanal.', 'Controlar plantas daninhas nos primeiros 90 dias.'], chat_query: 'mandioca manejo preventivo' },
+              { id: 'unknown', index: 5, nome: 'Imagem fora do padrão', tipo: 'Indeterminado', descricao: 'Foto fora de foco ou sem folha claramente visível no centro.', recomendacoes: ['Aproximar a câmara a 20–30 cm de uma única folha.', 'Evitar sombra direta ou excesso de reflexo.'], chat_query: 'como fotografar folha campo' }
+            ]
+          },
+          milho: {
+            nome: 'Milho',
+            modelo_arquivo: './modelo_milho.onnx',
+            classes: [
+              { id: 'cercosporiose', index: 0, nome: 'Mancha cinzenta do milho', tipo: 'Fungo', descricao: 'Lesões retangulares acinzentadas delimitadas pelas nervuras foliares.', recomendacoes: ['Avaliar severidade abaixo da espiga em 20 plantas.', 'Planear rotação de culturas.', 'Consultar técnico agrário se ultrapassar 30% antes do pendoamento.'], chat_query: 'mancha cinzenta milho' },
+              { id: 'ferrugem_comum', index: 1, nome: 'Ferrugem comum do milho', tipo: 'Fungo', descricao: 'Pústulas marrom-avermelhadas que soltam pó ferruginoso.', recomendacoes: ['Verificar se atinge a folha da espiga.', 'Priorizar híbridos resistentes na próxima época.'], chat_query: 'ferrugem comum milho' },
+              { id: 'queima_norte', index: 2, nome: 'Queima do Norte (Turcicum)', tipo: 'Fungo', descricao: 'Lesões alongadas em forma de charuto.', recomendacoes: ['Inspecionar talhões em baixadas húmidas.', 'Fazer rotação com leguminosas.'], chat_query: 'queima norte milho' },
+              { id: 'healthy', index: 3, nome: 'Folha saudável', tipo: 'Saudável', descricao: 'Folha verde uniforme sem pústulas ou manchas necróticas.', recomendacoes: ['Continuar inspeção semanal do cartucho.', 'Manter adubação de cobertura recomendada.'], chat_query: 'milho lagarta cartucho' },
+              { id: 'unknown', index: 4, nome: 'Imagem fora do padrão', tipo: 'Indeterminado', descricao: 'Não foi possível confirmar sintomas foliares de milho.', recomendacoes: ['Posicionar a folha sobre fundo neutro e focar na lesão.', 'Consultar o Chat Agronômico Offline.'], chat_query: 'milho deficiencia nitrogenio' }
+            ]
+          }
+        }
+      };
+
+      // Base agronômica resumida de reserva para arranque instantâneo sem rede
+      const EMBEDDED_BASE_AGRO = [
+        { id: 'mandioca-cmd', culturas: ['mandioca'], palavras_chave: ['mosaico', 'cmd', 'amarelo', 'clorose', 'mosca-branca'], titulo: 'Mosaico da Mandioca (CMD)', resposta: 'Manchas em mosaico amarelo-esverdeado e distorção dos folíolos. Arrancar plantas jovens doentes (roguing) e usar manivas sadias.' },
+        { id: 'mandioca-cbb', culturas: ['mandioca'], palavras_chave: ['bacteriose', 'cbb', 'mancha angular', 'murcha', 'ponteiro', 'goma'], titulo: 'Bacteriose da Mandioca (CBB)', resposta: 'Manchas angulares aquosas e murcha de ponteiros. Evite entrar com folhas molhadas, pode ponteiros afetados e desinfete facões com hipoclorito a 2%.' },
+        { id: 'mandioca-cbsd', culturas: ['mandioca'], palavras_chave: ['estriado castanho', 'cbsd', 'nervura amarela', 'raiz podre', 'cortica'], titulo: 'Estriado Castanho da Mandioca (CBSD)', resposta: 'Clorose ao longo das nervuras secundárias e necrose seca castanha nas raízes. Antecipe a colheita e não reutilize manivas da parcela.' },
+        { id: 'mandioca-cgm', culturas: ['mandioca'], palavras_chave: ['acaro verde', 'cgm', 'ponteiro', 'pontilhado', 'seca', 'poeira'], titulo: 'Ácaro Verde da Mandioca (CGM)', resposta: 'Pontilhado clorótico nos brotos apicais em tempo seco e quente. Preserve ácaros predadores e mantenha cobertura morta no solo.' },
+        { id: 'milho-mancha-cinzenta', culturas: ['milho'], palavras_chave: ['mancha cinzenta', 'cercosporiose', 'retangular', 'nervura'], titulo: 'Mancha Cinzenta do Milho', resposta: 'Lesões retangulares acinzentadas entre nervuras paralelas. Faça rotação de culturas e use híbridos tolerantes.' },
+        { id: 'milho-lagarta-cartucho', culturas: ['milho'], palavras_chave: ['lagarta', 'cartucho', 'spodoptera', 'furo', 'serragem'], titulo: 'Lagarta-do-Cartucho (Spodoptera)', resposta: 'Raspagens e furos no cartucho com serragem. Ao atingir 20% de plantas atacadas, aplique Bacillus thuringiensis (Bt) ou Baculovirus.' },
+        { id: 'milho-enfezamento', culturas: ['milho'], palavras_chave: ['enfezamento', 'cigarrinha', 'folha vermelha', 'espiga chocha'], titulo: 'Enfezamento do Milho e Cigarrinha', resposta: 'Avermelhamento ou estrias pálidas nas folhas com espigas pequenas. Elimine milho voluntário antes do plantio e monitore cigarrinhas até V8.' },
+        { id: 'geral-mip', culturas: ['mandioca', 'milho', 'tomate', 'batata', 'cafe', 'feijao', 'banana'], palavras_chave: ['biologico', 'trichoderma', 'beauveria', 'bt', 'mip'], titulo: 'Controle Biológico e MIP', resposta: 'Preserve joaninhas e vespas parasitoides; use Bacillus thuringiensis para lagartas, Beauveria bassiana para sugadores e Trichoderma no solo.' }
+      ];
+
+      // Palavras irrelevantes ignoradas durante a pesquisa RAG offline
+      const STOPWORDS = new Set([
+        'de', 'da', 'do', 'das', 'dos', 'na', 'no', 'nas', 'nos', 'em', 'com',
+        'para', 'por', 'que', 'como', 'uma', 'um', 'uns', 'umas', 'os', 'as',
+        'ao', 'aos', 'ou', 'se', 'tem', 'esta', 'estao', 'meu', 'minha', 'meus',
+        'fica', 'ficam', 'muito', 'muita', 'sobre', 'entre', 'qual', 'quais'
+      ]);
+
+      // Dicionário de sinónimos agrícolas em português para expandir termos de busca
+      const SYNONYM_GROUPS = [
+        ['mandioca', 'macaxeira', 'aipim', 'manihot'],
+        ['milho', 'zea'],
+        ['amarelo', 'amarela', 'amarelecimento', 'clorose', 'clorotico'],
+        ['murcha', 'murcho', 'murchando', 'seca', 'secando'],
+        ['raiz', 'raizes', 'tuberculo', 'tuberculos', 'polpa'],
+        ['maniva', 'manivas', 'estaca', 'estacas'],
+        ['praga', 'inseto', 'bicho', 'lagarta', 'broca'],
+        ['fungo', 'fungos', 'mancha', 'manchas', 'ferrugem', 'mofo', 'pustula'],
+        ['virus', 'virose', 'mosaico', 'estriado'],
+        ['bacteria', 'bacteriose', 'goma', 'exsudacao'],
+        ['adubo', 'deficiencia', 'nutriente', 'nutrientes', 'falta', 'carencia'],
+        ['biologico', 'trichoderma', 'beauveria', 'bacillus', 'mip'],
+        ['calcario', 'calagem', 'acidez', 'ph']
+      ];
+
+      // Estado global da aplicação no navegador/Capacitor
+      const state = {
+        crop: 'mandioca',
+        classesConfig: EMBEDDED_CLASSES,
+        agroBase: EMBEDDED_BASE_AGRO,
+        ortSessions: {},
+        lastResult: null,
+        lat: -9.540,
+        lon: 16.341,
+        locName: 'Malanje, Angola',
+        history: [],
+        histFilter: 'todos',
+        histSearch: '',
+        confirmClearAll: false
+      };
+
+      // Normaliza texto removendo acentos para comparação insensível a maiúsculas
+      function normalizeStr(s) {
+        return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      }
+
+      // Escapa caracteres HTML para evitar injeção ao renderizar resultados dinâmicos
+      function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // Tokeniza a pergunta do utilizador removendo stopwords
+      function tokenizeRag(query) {
+        const matches = normalizeStr(query).match(/[a-z0-9]{2,}/g) || [];
+        return matches.filter(t => !STOPWORDS.has(t));
+      }
+
+      // Expande os tokens com sinónimos agronómicos equivalentes
+      function expandSynonyms(tokens) {
+        const seen = new Set(tokens);
+        const out = [...tokens];
+        tokens.forEach(tk => {
+          SYNONYM_GROUPS.forEach(group => {
+            if (group.includes(tk)) {
+              group.forEach(syn => {
+                if (!seen.has(syn)) {
+                  seen.add(syn);
+                  out.push(syn);
+                }
+              });
+            }
+          });
+        });
+        return out;
+      }
+
+      // Exibe uma notificação temporária discreta no canto inferior direito
+      function showToast(msg) {
+        const b = document.getElementById('toast-banner');
+        document.getElementById('toast-message').textContent = msg;
+        b.hidden = false;
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { b.hidden = true; }, 3000);
+      }
+
+      // Pré-processamento em Canvas: recorte 224x224, normalização NCHW e métricas foliares
+      function prepararFotoCampo(imgEl, targetSize = 224) {
+        const canvas = document.getElementById('campo-preview-canvas');
+        canvas.width = targetSize; canvas.height = targetSize;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const sw = imgEl.naturalWidth || 224, sh = imgEl.naturalHeight || 224;
+        const side = Math.min(sw, sh);
+        ctx.drawImage(imgEl, Math.floor((sw - side) / 2), Math.floor((sh - side) / 2), side, side, 0, 0, targetSize, targetSize);
+        const imgData = ctx.getImageData(0, 0, targetSize, targetSize);
+        const data = imgData.data;
+        const total = targetSize * targetSize;
+        let minL = 255, maxL = 0, sumL = 0;
+        const lums = new Float32Array(total);
+        for (let p = 0; p < total; p++) {
+          const i = p * 4;
+          const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          lums[p] = lum;
+          sumL += lum;
+          if (lum < minL) minL = lum;
+          if (lum > maxL) maxL = lum;
+        }
+        const meanLum = sumL / total;
+        let gradSum = 0, gradCnt = 0;
+        for (let y = 1; y < targetSize - 1; y += 2) {
+          for (let x = 1; x < targetSize - 1; x += 2) {
+            const idx = y * targetSize + x;
+            gradSum += Math.abs(lums[idx + 1] - lums[idx - 1]) + Math.abs(lums[idx + targetSize] - lums[idx - targetSize]);
+            gradCnt++;
+          }
+        }
+        const blurScore = gradCnt > 0 ? gradSum / gradCnt : 0;
+        const needsBoost = maxL < 165 || (maxL - minL) < 95;
+        const gain = needsBoost ? Math.min(1.38, Math.max(1.0, 195 / Math.max(60, maxL))) : 1.0;
+
+        const nchw = new Float32Array(3 * total);
+        let gCnt = 0, cCnt = 0, nCnt = 0, rCnt = 0, dCnt = 0;
+        const gridDim = 14, blockSize = Math.floor(targetSize / gridDim);
+        const blockLesion = new Float32Array(gridDim * gridDim);
+        const blockChlor = new Float32Array(gridDim * gridDim);
+        let streakDiffSum = 0;
+
+        for (let y = 0; y < targetSize; y++) {
+          const gy = Math.min(gridDim - 1, Math.floor(y / blockSize));
+          for (let x = 0; x < targetSize; x++) {
+            const p = y * targetSize + x;
+            const i = p * 4;
+            const r = Math.max(0, Math.min(255, data[i] * gain));
+            const g = Math.max(0, Math.min(255, data[i + 1] * gain));
+            const b = Math.max(0, Math.min(255, data[i + 2] * gain));
+            data[i] = r; data[i + 1] = g; data[i + 2] = b;
+            nchw[p] = r / 255.0; nchw[total + p] = g / 255.0; nchw[total * 2 + p] = b / 255.0;
+
+            const cell = gy * gridDim + Math.min(gridDim - 1, Math.floor(x / blockSize));
+            const isGreen = g > r * 1.06 && g > b * 1.08 && g > 48;
+            const isChlor = r > 130 && g > 120 && b < 115 && r >= g * 0.86;
+            const isRust = r > 115 && g >= 55 && g <= 118 && b < 75 && r > g * 1.28;
+            const isDark = r < 82 && g < 84 && b < 75 && Math.abs(r - g) < 22;
+            const isNec = !isGreen && !isChlor && !isRust && r > b * 1.12 && r > 65 && g < 138;
+
+            if (isGreen) gCnt++;
+            else if (isChlor) { cCnt++; blockChlor[cell]++; }
+            else if (isRust) { rCnt++; blockLesion[cell]++; }
+            else if (isDark) { dCnt++; blockLesion[cell]++; }
+            else if (isNec) { nCnt++; blockLesion[cell]++; }
+
+            if (x > 0 && y > 0 && (isNec || isRust || isDark)) {
+              streakDiffSum += Math.abs(Math.abs(lums[p] - lums[p - 1]) - Math.abs(lums[p] - lums[p - targetSize]));
+            }
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        const cellArea = blockSize * blockSize;
+        let activeBlocks = 0, denseBlocks = 0;
+        for (let c = 0; c < gridDim * gridDim; c++) {
+          const frac = (blockLesion[c] + blockChlor[c]) / cellArea;
+          if (frac > 0.08) activeBlocks++;
+          if (frac > 0.35) denseBlocks++;
+        }
+        const patchiness = activeBlocks > 0 ? denseBlocks / activeBlocks : 0;
+        const streakScore = streakDiffSum / (Math.max(1, nCnt + rCnt + dCnt) * 25.0);
+        return {
+          tensorData: nchw,
+          dims: [1, 3, targetSize, targetSize],
+          stats: {
+            greenRatio: gCnt / total,
+            chlorosisRatio: cCnt / total,
+            necrosisRatio: nCnt / total,
+            rustRatio: rCnt / total,
+            darkLesionRatio: dCnt / total,
+            patchiness,
+            streakScore,
+            blurScore,
+            meanLum
+          }
+        };
+      }
+
+      // Verifica bloqueios de iluminação, desfoque ou ausência de folha no centro
+      function checkQualityIssue(st) {
+        if (st.meanLum < 26) return 'Imagem muito escura. Fotografe com luz natural para evitar erro no diagnóstico.';
+        if (st.meanLum > 240) return 'Excesso de brilho ou reflexo solar. Faça sombra leve sobre a folha e repita.';
+        if (st.blurScore < 5.2) return 'Foto desfocada ou sem nitidez. Aproxime a câmara a 20–30 cm e aguarde focar.';
+        if ((st.greenRatio + st.chlorosisRatio + st.necrosisRatio + st.rustRatio) < 0.14) return 'Nenhuma folha visível no centro do enquadramento.';
+        return null;
+      }
+
+      // Pipeline completo de inferência: validação, sessão ONNX WASM e pré-triagem visual
+      async function executarDiagnostico(imgEl) {
+        const statusEl = document.getElementById('diag-status-text');
+        const uncBanner = document.getElementById('diag-uncertainty-banner');
+        const uncText = document.getElementById('diag-uncertainty-text');
+        statusEl.textContent = 'A analisar...';
+        const prep = prepararFotoCampo(imgEl);
+        const classes = state.classesConfig.culturas[state.crop].classes;
+        const qualityIssue = checkQualityIssue(prep.stats);
+        let probs = null, usedOnnx = false;
+
+        if (qualityIssue) {
+          probs = classes.map(cls => cls.id === 'unknown' ? 0.92 : 0.08 / Math.max(1, classes.length - 1));
+        } else if (typeof window.ort !== 'undefined') {
+          try {
+            if (!state.ortSessions[state.crop]) {
+              const p = state.classesConfig.culturas[state.crop].modelo_arquivo;
+              const h = await fetch(p, { method: 'HEAD' });
+              const ct = h.headers.get('content-type') || '';
+              if (h.ok && !ct.includes('text/html')) {
+                state.ortSessions[state.crop] = await window.ort.InferenceSession.create(p, { executionProviders: ['wasm'] });
+              }
+            }
+            const sess = state.ortSessions[state.crop];
+            if (sess) {
+              const out = await sess.run({ [sess.inputNames[0]]: new window.ort.Tensor('float32', prep.tensorData, prep.dims) });
+              const raw = Array.from(out[sess.outputNames[0]].data);
+              if (raw.length === classes.length && raw.every(Number.isFinite)) {
+                const isProb = raw.every(v => v >= 0 && v <= 1.001) && Math.abs(raw.reduce((a, b) => a + b, 0) - 1) < 0.05;
+                if (isProb) {
+                  probs = raw;
+                } else {
+                  const mx = Math.max(...raw);
+                  const exps = raw.map(v => Math.exp(v - mx));
+                  const s = exps.reduce((a, b) => a + b, 0) || 1;
+                  probs = exps.map(e => e / s);
+                }
+                usedOnnx = true;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!probs) {
+          const { greenRatio, chlorosisRatio, necrosisRatio, rustRatio, darkLesionRatio, patchiness, streakScore } = prep.stats;
+          const healthyClear = greenRatio > 0.60 && chlorosisRatio < 0.08 && necrosisRatio < 0.06 && rustRatio < 0.04;
+          probs = classes.map(cls => {
+            if (cls.id === 'unknown') return 0.03;
+            if (cls.id === 'healthy') return healthyClear ? 0.84 : Math.max(0.04, greenRatio * 0.22);
+            if (state.crop === 'mandioca') {
+              if (cls.id === 'cmd') return Math.max(0.05, chlorosisRatio * 2.2 + (1 - patchiness) * 0.14 - darkLesionRatio * 0.4);
+              if (cls.id === 'cbsd') return Math.max(0.05, chlorosisRatio * 1.45 + streakScore * 0.45 + necrosisRatio * 0.8);
+              if (cls.id === 'cbb') return Math.max(0.05, darkLesionRatio * 2.4 + necrosisRatio * 1.7 + patchiness * 0.22);
+              return Math.max(0.05, chlorosisRatio * 1.15 + (1 - patchiness) * 0.24 + rustRatio * 0.7);
+            }
+            if (cls.id === 'ferrugem_comum') return Math.max(0.05, rustRatio * 2.9 + chlorosisRatio * 0.7);
+            if (cls.id === 'cercosporiose') return Math.max(0.05, necrosisRatio * 1.85 + streakScore * 0.6 + patchiness * 0.18);
+            return Math.max(0.05, darkLesionRatio * 2.0 + necrosisRatio * 1.55 + patchiness * 0.32);
+          });
+          const s = probs.reduce((a, b) => a + b, 0) || 1;
+          probs = probs.map(p => p / s);
+          if (!healthyClear && Math.max(...probs) > 0.64) {
+            const mx = Math.max(...probs);
+            const ex = mx - 0.64;
+            const mi = probs.indexOf(mx);
+            probs = probs.map((p, idx) => idx === mi ? 0.64 : p + ex / Math.max(1, probs.length - 1));
+          }
+        }
+
+        const ranked = classes.map((cls, i) => ({ cls, prob: (probs[i] || 0) * 100 })).sort((a, b) => b.prob - a.prob);
+        const top = ranked[0], second = ranked[1];
+        const margin = top.prob - (second ? second.prob : 0);
+        let warnMsg = qualityIssue;
+        if (!warnMsg && !usedOnnx && top.cls.id !== 'healthy') {
+          warnMsg = `Pré-triagem visual sem modelo modelo_${state.crop}.onnx carregado. Carregue o .onnx ou confirme sintomas no Chat.`;
+        } else if (!warnMsg && usedOnnx && (top.prob < 60 || margin < 15)) {
+          warnMsg = `Margem estreita entre "${top.cls.nome}" (${top.prob.toFixed(1)}%) e "${second.cls.nome}" (${second.prob.toFixed(1)}%). Repita a foto ou confirme no Chat.`;
+        }
+        uncBanner.hidden = !warnMsg;
+        if (warnMsg) uncText.textContent = warnMsg;
+
+        state.lastResult = {
+          cultura: state.crop,
+          classe_id: top.cls.id,
+          titulo: top.cls.nome,
+          tipo: top.cls.tipo,
+          confianca: Number(top.prob.toFixed(1)),
+          origem: usedOnnx ? 'onnx-local' : (qualityIssue ? 'bloqueio-qualidade' : 'triagem-visual'),
+          isUncertain: Boolean(warnMsg),
+          chat_query: top.cls.chat_query || top.cls.nome
+        };
+
+        statusEl.textContent = usedOnnx ? 'Inferência CNN (ONNX)' : (qualityIssue ? 'Bloqueio de qualidade' : 'Pré-triagem (sem .onnx)');
+        document.getElementById('diag-disease-title').textContent = top.cls.nome;
+        document.getElementById('diag-disease-desc').textContent = top.cls.descricao;
+        document.getElementById('diag-confidence').textContent = top.prob.toFixed(1).replace('.', ',') + '%';
+        const badge = document.getElementById('diag-disease-badge');
+        badge.textContent = top.cls.tipo;
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold ' + getTypeBadgeClass(top.cls.tipo);
+
+        document.getElementById('diag-bars').innerHTML = ranked.slice(0, 3).map((item, idx) => `
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm text-[#181D18] dark:text-[#DFE4DB] mb-1">
+              <span class="${idx === 0 ? 'font-semibold' : 'text-[#3F493F] dark:text-[#BECABC]'}">${escapeHtml(item.cls.nome)}</span>
+              <span class="font-mono tabular-nums">${item.prob.toFixed(1).replace('.', ',')}%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-[#DFE4DB] dark:bg-[#313630] overflow-hidden">
+              <div class="h-full rounded-full ${idx === 0 ? 'bg-[#00602A] dark:bg-[#80DA91]' : 'bg-[#6F7A6E] dark:bg-[#899487]'}" style="width:${item.prob.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('recs-card').hidden = false;
+        document.getElementById('diag-recs').innerHTML = (top.cls.recomendacoes || []).map(r => `
+          <li class="p-3.5 rounded-2xl apple-glass-well flex items-start gap-2">
+            <span class="material-symbols-outlined text-[#00602A] dark:text-[#80DA91] text-lg mt-0.5" aria-hidden="true">check_circle</span>
+            <span class="text-sm text-[#181D18] dark:text-[#DFE4DB]">${escapeHtml(r)}</span>
+          </li>
+        `).join('');
+      }
+
+      // Devolve as classes de cor da etiqueta conforme o tipo de agente causal
+      function getTypeBadgeClass(tipo) {
+        if (tipo === 'Saudável') return 'bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#003916] dark:text-[#ABFFB7]';
+        if (tipo === 'Vírus') return 'bg-[#FFDAD6] dark:bg-[#93000A]/45 text-[#93000A] dark:text-[#FFDAD6]';
+        return 'bg-[#FFECD6] dark:bg-[#B25E00]/35 text-[#4D2600] dark:text-[#FFECD6]';
+      }
+
+      // Gera miniatura quadrada 96x96 em JPEG leve para guardar no histórico local
+      function createThumbDataUrl(imgEl) {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 96; c.height = 96;
+          const ctx = c.getContext('2d');
+          if (!ctx) return '';
+          const sw = imgEl.naturalWidth || 96, sh = imgEl.naturalHeight || 96;
+          const side = Math.min(sw, sh);
+          ctx.drawImage(imgEl, Math.floor((sw - side) / 2), Math.floor((sh - side) / 2), side, side, 0, 0, 96, 96);
+          return c.toDataURL('image/jpeg', 0.72);
+        } catch (_) {
+          return '';
+        }
+      }
+
+      // Persiste a lista do histórico no localStorage com proteção contra limite de quota
+      function persistHistoryList(items) {
+        state.history = items;
+        try {
+          localStorage.setItem('agrodoenca_historico_v1', JSON.stringify(items));
+        } catch (_) {
+          try {
+            const compact = items.map(({ thumbnail: _t, ...rest }) => rest);
+            localStorage.setItem('agrodoenca_historico_v1', JSON.stringify(compact));
+          } catch (_) {}
+        }
+      }
+
+      // Atualiza os contadores, filtros, pesquisa e lista de cartões do histórico local
+      function renderHistorico() {
+        const total = state.history.length;
+        const saudaveis = state.history.filter(h => h.classeId === 'healthy' || h.tipo === 'Saudável').length;
+        const alertas = state.history.filter(h => h.classeId !== 'healthy' && h.tipo !== 'Saudável' && h.classeId !== 'unknown').length;
+
+        document.getElementById('history-actions').hidden = total === 0;
+        document.getElementById('history-controls').hidden = total === 0;
+        document.getElementById('history-empty').hidden = total > 0;
+
+        document.getElementById('hist-stat-total').textContent = String(total);
+        document.getElementById('hist-stat-healthy').textContent = String(saudaveis);
+        document.getElementById('hist-stat-alerts').textContent = String(alertas);
+
+        const searchEl = document.getElementById('history-search');
+        searchEl.hidden = total < 3;
+
+        document.querySelectorAll('[data-hist-filter]').forEach(btn => {
+          const active = btn.dataset.histFilter === state.histFilter;
+          btn.classList.toggle('bg-[#00602A]', active);
+          btn.classList.toggle('dark:bg-[#1B7A3C]', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-[#3F493F]', !active);
+          btn.classList.toggle('dark:text-[#BECABC]', !active);
+        });
+
+        const q = (state.histSearch || '').trim().toLowerCase();
+        const filtered = state.history.filter(item => {
+          if (state.histFilter === 'mandioca') {
+            if (!(item.culturaId === 'mandioca' || (item.cultura || '').toLowerCase().includes('mandioca'))) return false;
+          } else if (state.histFilter === 'milho') {
+            if (!(item.culturaId === 'milho' || (item.cultura || '').toLowerCase().includes('milho'))) return false;
+          } else if (state.histFilter === 'alertas') {
+            if (!(item.classeId !== 'healthy' && item.tipo !== 'Saudável' && item.classeId !== 'unknown')) return false;
+          }
+          if (!q) return true;
+          return (item.titulo || '').toLowerCase().includes(q) ||
+            (item.cultura || '').toLowerCase().includes(q) ||
+            (item.talhao || '').toLowerCase().includes(q);
+        });
+
+        document.getElementById('history-no-match').hidden = total === 0 || filtered.length > 0;
+        document.getElementById('history-list').innerHTML = filtered.map(h => {
+          const thumbHtml = h.thumbnail
+            ? `<img src="${h.thumbnail}" alt="${escapeHtml(h.titulo)}" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-white/50 dark:border-white/10" />`
+            : `<div class="w-11 h-11 rounded-xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/30 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-lg" aria-hidden="true">eco</span></div>`;
+          const tipoHtml = h.tipo
+            ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${getTypeBadgeClass(h.tipo)}">${escapeHtml(h.tipo)}</span>`
+            : '';
+          const metaSub = `${h.talhao ? escapeHtml(h.talhao) + ' · ' : ''}${escapeHtml(h.cultura)} · ${escapeHtml(h.data)}`;
+          const chatQ = escapeHtml(h.chatQuery || h.titulo);
+          const hid = escapeHtml(h.id);
+          return `
+            <li class="p-2.5 rounded-2xl apple-glass-well flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${thumbHtml}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="text-xs sm:text-sm font-semibold text-[#181D18] dark:text-[#DFE4DB] truncate max-w-[11rem]">${escapeHtml(h.titulo)}</p>
+                    ${tipoHtml}
+                  </div>
+                  <p class="text-[11px] text-[#3F493F] dark:text-[#BECABC] truncate">${metaSub}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="font-mono text-xs font-semibold text-[#00602A] dark:text-[#80DA91] tabular-nums mr-0.5">${Number(h.confianca).toFixed(0)}%</span>
+                <button type="button" data-hist-chat="${chatQ}" title="Consultar tratamento no Chat" aria-label="Consultar no chat" class="w-7 h-7 rounded-full hover:bg-white/60 dark:hover:bg-white/10 flex items-center justify-center text-[#00602A] dark:text-[#80DA91]">
+                  <span class="material-symbols-outlined text-sm pointer-events-none" aria-hidden="true">forum</span>
+                </button>
+                <button type="button" data-hist-del="${hid}" aria-label="Remover registo" class="w-7 h-7 rounded-full hover:bg-white/60 dark:hover:bg-white/10 flex items-center justify-center text-[#6F7A6E] dark:text-[#899487]">
+                  <span class="material-symbols-outlined text-sm pointer-events-none" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </li>
+          `;
+        }).join('');
+      }
+
+      // Alterna o separador ativo entre Diagnóstico, Chat, Clima e Parcela
+      function setActiveView(target) {
+        document.querySelectorAll('[data-view]').forEach(btn => {
+          const active = btn.dataset.view === target;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.classList.toggle('bg-[#00602A]', active);
+          btn.classList.toggle('dark:bg-[#1B7A3C]', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-[#3F493F]', !active);
+          btn.classList.toggle('dark:text-[#BECABC]', !active);
+        });
+        ['diagnostico', 'chat', 'clima', 'satelite'].forEach(k => {
+          document.getElementById(`panel-${k}`).hidden = k !== target;
+        });
+        if (target === 'clima' && navigator.onLine) carregarClimaReal();
+        if (target === 'satelite') renderParcelaMap();
+      }
+
+      // Renderiza o mapa OpenStreetMap da parcela (online) ou o aviso de GPS guardado (offline)
+      function renderParcelaMap() {
+        document.getElementById('parcela-coords-text').textContent = `${state.locName} · ${state.lat.toFixed(4)}, ${state.lon.toFixed(4)}`;
+        const box = document.getElementById('parcela-map-frame');
+        if (navigator.onLine) {
+          box.innerHTML = `<iframe title="Mapa da parcela" class="w-full h-full border-0" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${state.lon - 0.03}%2C${state.lat - 0.03}%2C${state.lon + 0.03}%2C${state.lat + 0.03}&layer=mapnik&marker=${state.lat}%2C${state.lon}"></iframe>`;
+        } else {
+          box.innerHTML = `<div class="p-6 h-full flex flex-col items-center justify-center text-center gap-2"><span class="material-symbols-outlined text-3xl text-[#00602A] dark:text-[#80DA91]">offline_pin</span><p class="font-headline text-base font-semibold text-[#181D18] dark:text-[#DFE4DB]">Modo Offline — Coordenadas GPS guardadas</p><p class="text-sm text-[#3F493F] dark:text-[#BECABC]">O mapa requer internet, mas as coordenadas permanecem associadas aos seus registos.</p></div>`;
+        }
+      }
+
+      // Consulta dados meteorológicos reais e previsão de 7 dias via Open-Meteo
+      async function carregarClimaReal() {
+        try {
+          const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${state.lat}&longitude=${state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`);
+          if (!res.ok) return;
+          const om = await res.json();
+          const cur = om.current || {};
+          document.getElementById('clima-live-card').hidden = false;
+          document.getElementById('clima-temp-main').textContent = `${Math.round(cur.temperature_2m || 0)}°C`;
+          document.getElementById('clima-hum-val').textContent = `${cur.relative_humidity_2m ?? '--'}%`;
+          document.getElementById('clima-wind-val').textContent = `${cur.wind_speed_10m ?? '--'} km/h`;
+          document.getElementById('clima-rain-val').textContent = `${cur.precipitation ?? 0} mm`;
+          const d = om.daily || {};
+          if (d.time && d.time.length) {
+            document.getElementById('clima-7d-card').hidden = false;
+            document.getElementById('clima-7d-grid').innerHTML = d.time.slice(0, 7).map((iso, i) => {
+              const rain = Number(d.precipitation_sum[i] || 0);
+              const humEst = rain > 2 ? 82 : Number(cur.relative_humidity_2m || 65);
+              const risk = (humEst >= 78 || rain >= 10) ? 'Alto' : (humEst >= 62 || rain >= 2) ? 'Médio' : 'Baixo';
+              const cls = risk === 'Alto'
+                ? 'bg-[#FFDAD6] dark:bg-[#93000A]/45 text-[#93000A] dark:text-[#FFDAD6]'
+                : risk === 'Médio'
+                  ? 'bg-[#FFECD6] dark:bg-[#B25E00]/35 text-[#4D2600] dark:text-[#FFECD6]'
+                  : 'bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#003916] dark:text-[#ABFFB7]';
+              const lbl = new Date(`${iso}T12:00:00`).toLocaleDateString('pt-PT', { weekday: 'short', day: '2-digit' });
+              return `<div class="p-3 rounded-2xl apple-glass-well flex flex-col items-center gap-1 text-center"><span class="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">${lbl}</span><span class="font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB] tabular-nums">${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</span><span class="font-mono text-xs text-[#3F493F] dark:text-[#BECABC] tabular-nums">${rain.toFixed(1).replace('.', ',')} mm</span><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${cls}">${risk}</span></div>`;
+            }).join('');
+          }
+        } catch (_) {}
+      }
+
+      // Motor de pesquisa semântica local (RAG offline) sobre a base agronômica
+      function responderChatOffline(pergunta) {
+        const txt = (pergunta || '').trim();
+        if (!txt) return;
+        const box = document.getElementById('chat-messages');
+        const u = document.createElement('div');
+        u.className = 'self-end max-w-[85%] p-3.5 rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm';
+        u.innerHTML = `<p class="text-sm">${escapeHtml(txt)}</p>`;
+        box.appendChild(u);
+
+        const baseTokens = tokenizeRag(txt);
+        const expanded = expandSynonyms(baseTokens);
+        const baseSet = new Set(baseTokens);
+
+        const matches = baseTokens.length ? state.agroBase.map(item => {
+          const titulo = normalizeStr(item.titulo);
+          const resp = normalizeStr(item.resposta);
+          const pals = (item.palavras_chave || []).map(normalizeStr);
+          const cults = (item.culturas || []).map(normalizeStr);
+
+          let score = 0;
+          if (cults.includes(state.crop)) {
+            score += cults.length < 5 ? 3.5 : 1.0;
+          }
+
+          expanded.forEach(tk => {
+            const w = baseSet.has(tk) ? 1.0 : 0.55;
+            if (titulo.includes(tk)) score += 4.5 * w;
+            if (pals.some(p => p === tk || p.includes(tk))) score += 3.5 * w;
+            if (cults.includes(tk)) score += 3.0 * w;
+            if (resp.includes(tk)) score += 1.4 * w;
+          });
+          return { item, score };
+        }).filter(x => x.score > 2.0).sort((a, b) => b.score - a.score).slice(0, 4) : [];
+
+        (matches.length ? matches.map(m => m.item) : [{
+          titulo: 'Nenhum sintoma exato encontrado',
+          culturas: [],
+          resposta: 'Tente incluir a cultura (mandioca, milho, tomate, batata, café, feijão ou banana) e o sintoma observado (ex.: folha amarela, murcha, manchas ou lagarta).'
+        }]).forEach(m => {
+          const b = document.createElement('div');
+          b.className = 'self-start max-w-[92%] p-3.5 rounded-2xl apple-glass-well border border-white/50 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB]';
+          b.innerHTML = `<p class="font-headline text-sm font-bold text-[#00602A] dark:text-[#80DA91] mb-1">${escapeHtml(m.titulo)}${m.culturas?.length ? ` (${escapeHtml(m.culturas.join(', '))})` : ''}</p><p class="text-sm text-[#3F493F] dark:text-[#BECABC]">${escapeHtml(m.resposta)}</p>`;
+          box.appendChild(b);
+        });
+        box.scrollTop = box.scrollHeight;
+      }
+
+      // Atualiza ícone e meta-tag de tema conforme o modo diurno/noturno ativo
+      function applyThemeUi() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const icon = document.getElementById('theme-toggle-icon');
+        if (icon) icon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', isDark ? '#101510' : '#F6FBF2');
+      }
+
+      // Alternância manual entre modo diurno e modo noturno com persistência local
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        document.documentElement.classList.toggle('dark', nextDark);
+        try { localStorage.setItem('agrodoenca_tema_v1', nextDark ? 'dark' : 'light'); } catch (_) {}
+        applyThemeUi();
+      });
+
+      // Eventos de navegação e troca entre Mandioca e Milho
+      document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => setActiveView(btn.dataset.view)));
+      document.querySelectorAll('[data-crop]').forEach(btn => btn.addEventListener('click', () => {
+        state.crop = btn.dataset.crop;
+        document.querySelectorAll('[data-crop]').forEach(b => {
+          const active = b === btn;
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.classList.toggle('bg-[#00602A]', active);
+          b.classList.toggle('dark:bg-[#1B7A3C]', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('shadow-sm', active);
+          b.classList.toggle('text-[#3F493F]', !active);
+          b.classList.toggle('dark:text-[#BECABC]', !active);
+        });
+        document.getElementById('diag-crop-heading').textContent = `Diagnóstico de ${state.crop === 'mandioca' ? 'Mandioca' : 'Milho'}`;
+        if (!document.getElementById('diag-active-area').hidden) {
+          executarDiagnostico(document.getElementById('diag-leaf-img'));
+        }
+      }));
+
+      // Carrega a fotografia real selecionada e dispara o diagnóstico
+      function loadPhoto(src) {
+        document.getElementById('diag-empty-state').hidden = true;
+        document.getElementById('diag-active-area').hidden = false;
+        const img = document.getElementById('diag-leaf-img');
+        img.onload = () => executarDiagnostico(img);
+        img.src = src;
+      }
+
+      // Importação e validação de modelo .onnx personalizado diretamente do dispositivo
+      document.getElementById('onnx-upload-standalone').addEventListener('change', async e => {
+        const f = e.target.files?.[0];
+        e.target.value = '';
+        if (!f || typeof window.ort === 'undefined') { showToast('Motor ONNX Runtime indisponível.'); return; }
+        try {
+          const sess = await window.ort.InferenceSession.create(new Uint8Array(await f.arrayBuffer()), { executionProviders: ['wasm'] });
+          const expected = state.classesConfig.culturas[state.crop].classes.length;
+          const out = await sess.run({ [sess.inputNames[0]]: new window.ort.Tensor('float32', new Float32Array(3 * 224 * 224).fill(0.5), [1, 3, 224, 224]) });
+          if (out[sess.outputNames[0]].data.length !== expected) {
+            await sess.release();
+            showToast(`Saída incompatível: esperado ${expected} classes.`);
+            return;
+          }
+          state.ortSessions[state.crop] = sess;
+          document.getElementById('onnx-badge-label').textContent = 'ONNX ativo';
+          showToast(`Modelo ${f.name} validado.`);
+          if (!document.getElementById('diag-active-area').hidden) executarDiagnostico(document.getElementById('diag-leaf-img'));
+        } catch (_) {
+          showToast('Erro ao validar ficheiro .onnx.');
+        }
+      });
+
+      // Entradas de câmara, galeria, reinício de foto e pré-visualização 224x224
+      document.getElementById('leaf-camera').addEventListener('change', e => { const f = e.target.files?.[0]; if (f) loadPhoto(URL.createObjectURL(f)); });
+      document.getElementById('leaf-upload').addEventListener('change', e => { const f = e.target.files?.[0]; if (f) loadPhoto(URL.createObjectURL(f)); });
+      document.getElementById('btn-new-photo').addEventListener('click', () => {
+        document.getElementById('diag-active-area').hidden = true;
+        document.getElementById('recs-card').hidden = true;
+        document.getElementById('diag-empty-state').hidden = false;
+        document.getElementById('talhao-note').value = '';
+      });
+      document.getElementById('toggle-prep-preview').addEventListener('click', () => {
+        const cv = document.getElementById('campo-preview-canvas');
+        cv.hidden = !cv.hidden;
+      });
+
+      // Gravação de diagnóstico no histórico local com miniatura e talhão opcional
+
+      document.getElementById('btn-save-history').addEventListener('click', () => {
+        if (!state.lastResult) return;
+        const now = new Date();
+        const datePart = now.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' });
+        const timePart = now.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+        const noteInput = document.getElementById('talhao-note');
+        const note = (noteInput.value || '').trim();
+        const thumb = createThumbDataUrl(document.getElementById('diag-leaf-img'));
+        const item = {
+          id: `h-${Date.now()}`,
+          titulo: state.lastResult.titulo,
+          cultura: `${state.crop === 'mandioca' ? 'Mandioca' : 'Milho'} · ${state.locName.split(',')[0]}`,
+          culturaId: state.crop,
+          classeId: state.lastResult.classe_id,
+          tipo: state.lastResult.tipo,
+          confianca: state.lastResult.confianca,
+          data: `${datePart} · ${timePart}`,
+          timestamp: now.toISOString(),
+          talhao: note || undefined,
+          coords: { lat: state.lat, lon: state.lon },
+          origem: state.lastResult.origem,
+          isUncertain: state.lastResult.isUncertain,
+          thumbnail: thumb || undefined,
+          chatQuery: state.lastResult.chat_query || state.lastResult.titulo
+        };
+        persistHistoryList([item, ...state.history].slice(0, 50));
+        noteInput.value = '';
+        renderHistorico();
+        showToast('Diagnóstico guardado localmente.');
+      });
+
+      // Filtros, pesquisa, exportação CSV, remoção e salto para o chat a partir do histórico
+      document.querySelectorAll('[data-hist-filter]').forEach(btn => btn.addEventListener('click', () => {
+        state.histFilter = btn.dataset.histFilter;
+        renderHistorico();
+      }));
+
+      document.getElementById('history-search').addEventListener('input', e => {
+        state.histSearch = e.target.value || '';
+        renderHistorico();
+      });
+
+      document.getElementById('btn-clear-history').addEventListener('click', () => {
+        const btn = document.getElementById('btn-clear-history');
+        if (!state.confirmClearAll) {
+          state.confirmClearAll = true;
+          btn.textContent = 'Confirmar';
+          btn.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#BA1A1A] text-white';
+          clearTimeout(state._clearT);
+          state._clearT = setTimeout(() => {
+            state.confirmClearAll = false;
+            btn.textContent = 'Limpar';
+            btn.className = 'px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC]';
+          }, 3500);
+          return;
+        }
+        clearTimeout(state._clearT);
+        state.confirmClearAll = false;
+        btn.textContent = 'Limpar';
+        btn.className = 'px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC]';
+        persistHistoryList([]);
+        renderHistorico();
+        showToast('Histórico local limpo.');
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        if (!state.history.length) return;
+        const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const header = ['Data/Hora', 'Cultura', 'Talhao/Nota', 'Diagnostico', 'Tipo', 'Confianca (%)', 'Origem', 'Latitude', 'Longitude'];
+        const rows = state.history.map(h => [
+          h.data, h.cultura, h.talhao || '', h.titulo, h.tipo || '',
+          Number(h.confianca).toFixed(1), h.origem || '',
+          h.coords?.lat ?? '', h.coords?.lon ?? ''
+        ]);
+        const csv = '\uFEFF' + [header, ...rows].map(r => r.map(esc).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `agrodoenca_historico_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSV do histórico exportado.');
+      });
+
+      document.getElementById('history-list').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-hist-del]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-hist-del');
+          persistHistoryList(state.history.filter(item => item.id !== id));
+          renderHistorico();
+          return;
+        }
+        const chatBtn = e.target.closest('[data-hist-chat]');
+        if (chatBtn) {
+          const q = chatBtn.getAttribute('data-hist-chat');
+          setActiveView('chat');
+          if (q) responderChatOffline(q);
+        }
+      });
+
+      // Eventos do Chat Agronômico Offline
+      document.getElementById('btn-ask-chat-from-diag').addEventListener('click', () => {
+        setActiveView('chat');
+        if (state.lastResult) responderChatOffline(state.lastResult.chat_query || state.lastResult.titulo);
+      });
+      document.getElementById('chat-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('chat-input');
+        const v = inp.value.trim(); if (!v) return; inp.value = '';
+        responderChatOffline(v);
+      });
+      document.querySelectorAll('[data-chat-q]').forEach(btn => btn.addEventListener('click', () => responderChatOffline(btn.dataset.chatQ)));
+
+      // Cálculo manual de risco em campo (sem internet) e seleção de localidades/GPS
+      document.getElementById('manual-clima-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const t = parseFloat(document.getElementById('sim-temp').value);
+        const h = parseFloat(document.getElementById('sim-hum').value);
+        const r = parseFloat(document.getElementById('sim-rain').value || '0');
+        if (Number.isNaN(t) || Number.isNaN(h)) { showToast('Preencha temperatura e humidade.'); return; }
+        const risk = (h >= 78 || r >= 10) ? 'Alto' : (h >= 62 || r >= 2) ? 'Médio' : 'Baixo';
+        const resBox = document.getElementById('manual-risco-result');
+        resBox.hidden = false;
+        const badgeCls = risk === 'Alto'
+          ? 'bg-[#FFDAD6] dark:bg-[#93000A]/45 text-[#93000A] dark:text-[#FFDAD6]'
+          : risk === 'Médio'
+            ? 'bg-[#FFECD6] dark:bg-[#B25E00]/35 text-[#4D2600] dark:text-[#FFECD6]'
+            : 'bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#003916] dark:text-[#ABFFB7]';
+        resBox.innerHTML = `<span class="text-sm text-[#181D18] dark:text-[#DFE4DB]">Leitura: ${t}°C · ${h}% humidade · ${r} mm chuva</span><span class="px-3 py-1 rounded-full text-xs font-semibold ${badgeCls}">Risco ${risk}</span>`;
+      });
+
+      document.querySelectorAll('[data-preset-loc]').forEach(btn => btn.addEventListener('click', () => {
+        const [n, la, lo] = btn.dataset.presetLoc.split('|');
+        state.locName = n; state.lat = parseFloat(la); state.lon = parseFloat(lo);
+        document.getElementById('clima-loc-heading').textContent = `Localidade: ${n}`;
+        document.getElementById('clima-coords-label').textContent = `${la}, ${lo}`;
+        if (navigator.onLine) carregarClimaReal();
+      }));
+
+      // Captura as coordenadas GPS atuais do dispositivo
+      function captureGps() {
+        if (!navigator.geolocation) { showToast('GPS indisponível.'); return; }
+        navigator.geolocation.getCurrentPosition(pos => {
+          state.lat = pos.coords.latitude; state.lon = pos.coords.longitude; state.locName = 'Posição GPS';
+          document.getElementById('clima-loc-heading').textContent = 'Localidade: Posição GPS';
+          document.getElementById('clima-coords-label').textContent = `${state.lat.toFixed(3)}, ${state.lon.toFixed(3)}`;
+          renderParcelaMap();
+          if (navigator.onLine) carregarClimaReal();
+          showToast('GPS atualizado.');
+        }, () => showToast('Não foi possível obter GPS agora.'));
+      }
+      document.getElementById('btn-gps').addEventListener('click', captureGps);
+      document.getElementById('btn-gps-parcela').addEventListener('click', captureGps);
+
+      document.getElementById('loc-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const q = document.getElementById('loc-search').value.trim();
+        if (!q) return;
+        if (navigator.onLine) {
+          try {
+            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=pt`);
+            if (res.ok) {
+              const geo = await res.json();
+              const hit = geo.results?.[0];
+              if (hit) {
+                state.locName = `${hit.name}${hit.country ? `, ${hit.country}` : ''}`;
+                state.lat = Number(hit.latitude.toFixed(4));
+                state.lon = Number(hit.longitude.toFixed(4));
+                document.getElementById('clima-loc-heading').textContent = `Localidade: ${state.locName}`;
+                document.getElementById('clima-coords-label').textContent = `${state.lat.toFixed(3)}, ${state.lon.toFixed(3)}`;
+                carregarClimaReal();
+                showToast(`Localidade atualizada: ${hit.name}`);
+                return;
+              }
+            }
+          } catch (_) {}
+        }
+        state.locName = q;
+        document.getElementById('clima-loc-heading').textContent = `Localidade: ${q}`;
+        showToast(`Localidade definida: ${q}`);
+      });
+
+      // Inicialização assíncrona: carrega tema, bases JSON locais e histórico guardado
+      (async function init() {
+        applyThemeUi();
+        try { const r1 = await fetch('./classes_campo.json'); if (r1.ok) state.classesConfig = await r1.json(); } catch (_) {}
+        try { const r2 = await fetch('./base_agronomica_offline.json'); if (r2.ok) { const b = await r2.json(); if (Array.isArray(b) && b.length) state.agroBase = b; } } catch (_) {}
+        const guidesCountEl = document.getElementById('chat-guides-count');
+        if (guidesCountEl) guidesCountEl.textContent = `${state.agroBase.length} guias locais`;
+        try {
+          const raw = localStorage.getItem('agrodoenca_historico_v1');
+          const parsed = raw ? JSON.parse(raw) : [];
+          state.history = Array.isArray(parsed) ? parsed.map((h, i) => ({ ...h, id: h.id || `legacy-${i}-${h.data || '0'}` })) : [];
+        } catch (_) {
+          state.history = [];
+        }
+        renderHistorico();
+        document.getElementById('conn-badge').textContent = navigator.onLine ? 'Online' : 'Offline';
+        const box = document.getElementById('chat-messages');
+        const w = document.createElement('div');
+        w.className = 'self-start max-w-[92%] p-3.5 rounded-2xl apple-glass-well border border-white/50 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB]';
+        w.innerHTML = '<p class="font-headline text-sm font-bold text-[#00602A] dark:text-[#80DA91] mb-1">Assistente Agronômico Offline</p><p class="text-sm text-[#3F493F] dark:text-[#BECABC]">Base local pronta sem internet. Descreva um sintoma ou escolha um tema rápido.</p>';
+        box.appendChild(w);
+      })();
+    })();
+  </script>
+</body>
+</html>

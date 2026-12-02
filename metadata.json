@@ -1,0 +1,6 @@
+{
+  "name": "AgroDoença — Diagnóstico Agrícola Offline-First",
+  "description": "Diagnóstico fitossanitário 100% offline-first para Mandioca e Milho com visão computacional ONNX, pré-processamento de campo, risco climático e chat agronômico local.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

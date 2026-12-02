@@ -1,0 +1,210 @@
+{
+  "modelo_config": {
+    "input_size": 224,
+    "layout": "NCHW",
+    "dtype": "float32",
+    "normalization": "0_to_1",
+    "channels": ["R", "G", "B"]
+  },
+  "culturas": {
+    "mandioca": {
+      "nome": "Mandioca",
+      "modelo_arquivo": "./modelo_mandioca.onnx",
+      "classes": [
+        {
+          "id": "cbb",
+          "index": 0,
+          "nome": "Bacteriose da mandioca (CBB)",
+          "nome_cientifico": "Xanthomonas phaseoli pv. manihotis",
+          "tipo": "Bactéria",
+          "severidade": "Alta",
+          "risco_clima": "Elevado",
+          "risco_sub": "Favorecida por chuva com vento e alta humidade",
+          "descricao": "Manchas angulares aquosas nas folhas que evoluem para necrose, murcha dos ponteiros e exsudação gomosa no caule.",
+          "recomendacoes": [
+            "Evitar circular no talhão quando as folhas estiverem molhadas de orvalho ou chuva para não espalhar a bactéria.",
+            "Podar e queimar ou enterrar longe da lavoura os ramos com ponteiros murchos e exsudação.",
+            "Utilizar exclusivamente manivas-semente sadias de áreas livres da doença e desinfetar facões com água sanitária diluída."
+          ],
+          "chat_query": "bacteriose mandioca manchas angulares murcha"
+        },
+        {
+          "id": "cbsd",
+          "index": 1,
+          "nome": "Estriado castanho (CBSD)",
+          "nome_cientifico": "Cassava brown streak virus",
+          "tipo": "Vírus",
+          "severidade": "Crítica",
+          "risco_clima": "Moderado",
+          "risco_sub": "Atenção ao controlo de mosca-branca e estacas",
+          "descricao": "Clorose amarelada ao longo das nervuras secundárias nas folhas maduras e estrias escuras no caule e raízes tuberosas.",
+          "recomendacoes": [
+            "Inspecionar raízes de plantas suspeitas para verificar presença de necrose seca acastanhada na polpa.",
+            "Realizar o arranque imediato (roguing) das plantas sintomáticas para reduzir a fonte de inóculo.",
+            "Nunca aproveitar manivas desta área para novo plantio e adotar variedades tolerantes recomendadas na região."
+          ],
+          "chat_query": "estriado castanho cbsd nervuras raizes"
+        },
+        {
+          "id": "cgm",
+          "index": 2,
+          "nome": "Ácaro verde da mandioca (CGM)",
+          "nome_cientifico": "Mononychellus tanajoa",
+          "tipo": "Ácaro",
+          "severidade": "Moderada",
+          "risco_clima": "Elevado",
+          "risco_sub": "Proliferação rápida em tempo quente e seco",
+          "descricao": "Pontilhado clorótico nos brotos novos e folhas apicais deformadas, estreitas e com aspeto mosqueado na face inferior.",
+          "recomendacoes": [
+            "Observar os ponteiros novos com lupa ou contra a luz solar para confirmar ácaros na página inferior.",
+            "Manter boa cobertura do solo e evitar poeira excessiva nas bordaduras, que favorece o aumento populacional do ácaro.",
+            "Preservar ácaros predadores naturais e consultar assistência técnica antes de qualquer pulverização acaricida."
+          ],
+          "chat_query": "acaro verde cgm brotos deformados tempo seco"
+        },
+        {
+          "id": "cmd",
+          "index": 3,
+          "nome": "Mosaico da mandioca (CMD)",
+          "nome_cientifico": "Cassava mosaic begomovirus",
+          "tipo": "Vírus",
+          "severidade": "Alta",
+          "risco_clima": "Moderado",
+          "risco_sub": "Atenção a mosca-branca e bacteriose",
+          "descricao": "Padrão clorótico amarelo-esverdeado em mosaico e distorção dos folíolos. Transmitido pela mosca-branca e por estacas infetadas.",
+          "recomendacoes": [
+            "Inspecionar as plantas vizinhas num raio de 5 metros para confirmar se há presença de mosca-branca na face inferior das folhas.",
+            "Arrancar e isolar plantas jovens severamente afetadas (roguing) para travar a propagação no talhão.",
+            "Não retirar estacas desta parcela para a próxima sementeira; selecionar apenas material certificado e limpo."
+          ],
+          "chat_query": "mosaico mandioca cmd mosca branca"
+        },
+        {
+          "id": "healthy",
+          "index": 4,
+          "nome": "Folha saudável",
+          "nome_cientifico": "Manihot esculenta (sem lesões)",
+          "tipo": "Saudável",
+          "severidade": "Nenhuma",
+          "risco_clima": "Baixo",
+          "risco_sub": "Vigor foliar adequado no talhão",
+          "descricao": "Folíolos uniformemente verdes, nervuras íntegras e ausência de manchas necróticas, mosaicos ou deformações por pragas.",
+          "recomendacoes": [
+            "Manter o monitoramento semanal das bordaduras e dos ponteiros após períodos de chuva ou estiagem prolongada.",
+            "Conservar o controle de plantas daninhas nos primeiros 90 dias para evitar competição e abrigo de vetores.",
+            "Registar a amostra no histórico para acompanhar o vigor da parcela ao longo da campanha."
+          ],
+          "chat_query": "mandioca manejo preventivo solo adubacao"
+        },
+        {
+          "id": "unknown",
+          "index": 5,
+          "nome": "Imagem fora do padrão (Unknown)",
+          "nome_cientifico": "Qualidade insuficiente ou outro objeto",
+          "tipo": "Indeterminado",
+          "severidade": "Indeterminada",
+          "risco_clima": "Moderado",
+          "risco_sub": "Repetir captura com folha em foco",
+          "descricao": "A fotografia não apresenta uma folha de mandioca suficientemente nítida no centro do enquadramento ou está com excesso de sombra/reflexo.",
+          "recomendacoes": [
+            "Aproximar a câmara a cerca de 20–30 cm de uma única folha, preenchendo o centro do visor.",
+            "Evitar sombra direta do corpo ou reflexo solar intenso na superfície da folha durante a captura.",
+            "Caso o sintoma não seja foliar (ex.: raiz ou caule), utilize o Chat Agronômico Offline para descrever o problema."
+          ],
+          "chat_query": "como fotografar folha campo diagnostico"
+        }
+      ]
+    },
+    "milho": {
+      "nome": "Milho",
+      "modelo_arquivo": "./modelo_milho.onnx",
+      "classes": [
+        {
+          "id": "cercosporiose",
+          "index": 0,
+          "nome": "Mancha cinzenta do milho",
+          "nome_cientifico": "Cercospora zeae-maydis",
+          "tipo": "Fungo",
+          "severidade": "Alta",
+          "risco_clima": "Elevado",
+          "risco_sub": "Condições favoráveis a fungos foliares",
+          "descricao": "Lesões retangulares acinzentadas a castanho-claras delimitadas pelas nervuras paralelas da folha. Favorecida por alta humidade e restos culturais.",
+          "recomendacoes": [
+            "Avaliar a severidade nas folhas abaixo da espiga em 20 plantas aleatórias do talhão.",
+            "Evitar excesso de adubação nitrogenada nesta fase e planear rotação de culturas na próxima campanha.",
+            "Consultar um técnico agrário caso mais de 30% das plantas apresentem lesões ativas antes do pendoamento."
+          ],
+          "chat_query": "mancha cinzenta milho cercosporiose lesoes retangulares"
+        },
+        {
+          "id": "ferrugem_comum",
+          "index": 1,
+          "nome": "Ferrugem comum do milho",
+          "nome_cientifico": "Puccinia sorghi",
+          "tipo": "Fungo",
+          "severidade": "Moderada",
+          "risco_clima": "Elevado",
+          "risco_sub": "Orvalho noturno e 18–25°C favorecem pústulas",
+          "descricao": "Pústulas alongadas marrom-avermelhadas em ambas as faces da folha que liberam pó ferruginoso ao toque.",
+          "recomendacoes": [
+            "Verificar se as pústulas estão concentradas apenas nas folhas inferiores ou subindo para a folha da espiga.",
+            "Priorizar híbridos ou variedades com resistência genética nas próximas sementeiras em áreas de altitude ou noites frescas.",
+            "Monitorar a evolução após chuvas finas e consultar agrônomo se atingir estádios reprodutivos iniciais."
+          ],
+          "chat_query": "ferrugem comum milho pustulas alaranjadas"
+        },
+        {
+          "id": "queima_norte",
+          "index": 2,
+          "nome": "Queima do Norte (Helmintosporiose)",
+          "nome_cientifico": "Exserohilum turcicum",
+          "tipo": "Fungo",
+          "severidade": "Alta",
+          "risco_clima": "Elevado",
+          "risco_sub": "Alta humidade foliar prolongada",
+          "descricao": "Lesões grandes em forma de charuto ou elipse, de cor verde-acinzentada evoluindo para palha seca nas folhas.",
+          "recomendacoes": [
+            "Inspecionar talhões em baixadas onde o orvalho permanece por mais tempo durante a manhã.",
+            "Adotar rotação com leguminosas (feijão, soja) para reduzir a sobrevivência do fungo na palhada do milho.",
+            "Acompanhar a progressão até o enchimento de grãos e buscar orientação técnica para manejo químico se necessário."
+          ],
+          "chat_query": "queima norte milho turcicum lesoes charuto"
+        },
+        {
+          "id": "healthy",
+          "index": 3,
+          "nome": "Folha saudável",
+          "nome_cientifico": "Zea mays (sem lesões)",
+          "tipo": "Saudável",
+          "severidade": "Nenhuma",
+          "risco_clima": "Baixo",
+          "risco_sub": "Tecido foliar íntegro e vigoroso",
+          "descricao": "Lâmina foliar verde intensa, sem pústulas, manchas necróticas em charuto ou faixas retangulares acinzentadas.",
+          "recomendacoes": [
+            "Continuar a inspeção semanal do cartucho para deteção precoce de lagarta-do-cartucho e cigarrinha.",
+            "Manter a adubação de cobertura conforme recomendação técnica do estádio vegetativo (V4–V8).",
+            "Guardar a leitura no histórico para acompanhar o desempenho por talhão."
+          ],
+          "chat_query": "milho lagarta cartucho cigarrinha manejo"
+        },
+        {
+          "id": "unknown",
+          "index": 4,
+          "nome": "Imagem fora do padrão (Unknown)",
+          "nome_cientifico": "Qualidade insuficiente ou outro objeto",
+          "tipo": "Indeterminado",
+          "severidade": "Indeterminada",
+          "risco_clima": "Moderado",
+          "risco_sub": "Repetir fotografia em luz natural",
+          "descricao": "Não foi possível confirmar com segurança sintomas foliares de milho devido ao enquadramento, desfoque ou contraste extremo.",
+          "recomendacoes": [
+            "Posicionar a folha de milho sobre um fundo neutro ou na palma da mão e focar diretamente na lesão.",
+            "Evitar fotografar contra o sol direto; prefira luz difusa natural.",
+            "Descreva os sintomas no Chat Agronômico Offline para receber orientação imediata."
+          ],
+          "chat_query": "milho deficiencia nitrogenio fosforo zinco"
+        }
+      ]
+    }
+  }
+}

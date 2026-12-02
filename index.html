@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <!-- Metadados básicos e suporte a área segura em ecrãs móveis (PWA / Capacitor) -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>AgroDoença — Diagnóstico Agrícola Offline-First</title>
+    <meta name="description" content="Diagnóstico fitossanitário 100% offline-first para Mandioca e Milho com visão computacional ONNX, risco climático e chat agronômico local." />
+    <!-- Metadados de partilha social (Open Graph / Twitter) -->
+    <meta property="og:title" content="AgroDoença — Diagnóstico Agrícola Offline-First" />
+    <meta property="og:description" content="Diagnóstico fitossanitário 100% offline-first para Mandioca e Milho com visão computacional ONNX, risco climático e chat agronômico local." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Configuração de instalação PWA para Android e iOS -->
+    <meta name="theme-color" content="#00602A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="AgroDoença" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <!-- Tipografias e ícones Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+    <!-- Script executado antes do React para aplicar o tema guardado e evitar flash visual -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('agrodoenca_tema_v1');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (dark) {
+            document.documentElement.classList.add('dark');
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#101510');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen bg-[#F6FBF2] dark:bg-[#101510] text-[#181D18] dark:text-[#DFE4DB] antialiased selection:bg-[#00602A] selection:text-white">
+    <!-- Contentor raiz onde o aplicativo React é montado -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

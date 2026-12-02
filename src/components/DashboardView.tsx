@@ -1,0 +1,1550 @@
+import {ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState} from 'react';
+import {useOnlineStatus, usePWAInstall} from '../hooks/usePWAInstall';
+import type {CropId, DiagnosticResult, HistoryRecord} from '../types/agro';
+import {getAgroBase, searchOfflineAgronomy} from '../utils/offlineChat';
+import {
+  checkOnnxModelAvailable,
+  createLeafThumbnailDataUrl,
+  hasLoadedOnnxSession,
+  loadCustomOnnxModel,
+  runFieldDiagnosis,
+} from '../utils/visionEngine';
+
+// Abas principais de navegação do painel operacional
+type TabView = 'diagnostico' | 'chat' | 'clima' | 'satelite';
+// Filtros disponíveis no histórico local de diagnósticos
+type HistoryFilter = 'todos' | 'mandioca' | 'milho' | 'alertas';
+
+// Estrutura de uma mensagem no chat agronômico offline
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'bot';
+  title?: string;
+  body: string;
+}
+
+// Estado da meteorologia em tempo real obtida via Open-Meteo
+interface LiveWeatherState {
+  status: 'idle' | 'loading' | 'live' | 'offline';
+  tempC: number | null;
+  humidityPct: number | null;
+  windKmh: number | null;
+  rainMm: number | null;
+  days: Array<{
+    dateLabel: string;
+    tempMax: number;
+    tempMin: number;
+    rainMm: number;
+    risk: 'Baixo' | 'Médio' | 'Alto';
+  }>;
+}
+
+// Propriedades recebidas pelo painel principal
+interface DashboardViewProps {
+  isDark: boolean;
+  onToggleTheme: () => void;
+  onOpenLanding: () => void;
+  onNotify: (msg: string) => void;
+}
+
+// Atalhos rápidos para consultas frequentes no Chat Agronômico Offline
+const QUICK_CHAT_QUERIES = [
+  {label: 'Mosaico na mandioca', query: 'mosaico mandioca folha amarela'},
+  {label: 'Bacteriose (CBB)', query: 'bacteriose mandioca ponteiro murcho'},
+  {label: 'Mancha cinzenta milho', query: 'mancha cinzenta milho cercosporiose'},
+  {label: 'Lagarta-do-cartucho', query: 'lagarta do cartucho milho'},
+  {label: 'Falta de Nitrogênio', query: 'deficiencia nitrogenio folha v milho'},
+  {label: 'Requeima no tomate', query: 'requeima tomate mancha escura'},
+  {label: 'Ferrugem do café', query: 'ferrugem cafe po alaranjado'},
+  {label: 'Sigatoka na banana', query: 'sigatoka banana folha seca'},
+  {label: 'Enfezamento (milho)', query: 'enfezamento cigarrinha folha vermelha milho'},
+  {label: 'Controle biológico (MIP)', query: 'controle biologico trichoderma beauveria bt'},
+  {label: 'Calagem e solo', query: 'calagem calcario solo acido ph'},
+];
+
+// Localidades agrícolas predefinidas para consulta rápida de clima e parcela
+const PRESET_LOCATIONS = [
+  {short: 'Malanje', full: 'Malanje, Angola', lat: -9.54, lon: 16.341},
+  {short: 'Huambo', full: 'Huambo, Angola', lat: -12.776, lon: 15.739},
+  {short: 'Luanda', full: 'Luanda, Angola', lat: -8.839, lon: 13.289},
+];
+
+// Calcula o nível de risco fitossanitário com base em temperatura, humidade e chuva
+function computePhytosanitaryRisk(tempC: number, humPct: number, rainMm: number) {
+  let score = 0;
+  if (humPct >= 78) score += 2;
+  else if (humPct >= 62) score += 1;
+  if (rainMm >= 10) score += 2;
+  else if (rainMm >= 2) score += 1;
+  if (tempC >= 22 && tempC <= 30) score += 1;
+
+  if (score >= 4) return 'Alto' as const;
+  if (score >= 2) return 'Médio' as const;
+  return 'Baixo' as const;
+}
+
+// Devolve classes semânticas (modo diurno e noturno) para o tipo de ocorrência
+function getTypeBadgeClass(tipo?: string) {
+  if (tipo === 'Saudável') {
+    return 'bg-[#D8F5DF] text-[#003916] dark:bg-[#1B7A3C]/35 dark:text-[#ABFFB7]';
+  }
+  if (tipo === 'Vírus') {
+    return 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/45 dark:text-[#FFDAD6]';
+  }
+  return 'bg-[#FFECD6] text-[#4D2600] dark:bg-[#B25E00]/35 dark:text-[#FFECD6]';
+}
+
+// Painel principal operacional do AgroDoença (Diagnóstico, Chat, Clima e Parcela)
+export function DashboardView({
+  isDark,
+  onToggleTheme,
+  onOpenLanding,
+  onNotify,
+}: DashboardViewProps) {
+  // Estado da ligação de rede e suporte à instalação PWA
+  const isOnline = useOnlineStatus();
+  const {isInstallable, isInstalled, isIOS, swReady, install} = usePWAInstall();
+  const [showIOSInstallModal, setShowIOSInstallModal] = useState(false);
+
+  // Secção ativa e cultura selecionada (Mandioca ou Milho)
+  const [activeView, setActiveView] = useState<TabView>('diagnostico');
+  const [crop, setCrop] = useState<CropId>('mandioca');
+
+  // Localização real (GPS, pesquisa ou seleção predefinida)
+  const [locSearch, setLocSearch] = useState('');
+  const [locName, setLocName] = useState('Malanje, Angola');
+  const [coords, setCoords] = useState({lat: -9.54, lon: 16.341});
+
+  // Estado do diagnóstico visual (começa limpo, aguardando foto real da folha)
+  const [leafImgSrc, setLeafImgSrc] = useState<string | null>(null);
+  const [diagnosis, setDiagnosis] = useState<DiagnosticResult | null>(null);
+  const [isInferring, setIsInferring] = useState(false);
+  const [hasOnnxModel, setHasOnnxModel] = useState(false);
+  const [showPreprocessed, setShowPreprocessed] = useState(false);
+  const [talhaoNote, setTalhaoNote] = useState('');
+
+  // Histórico real refinado
+  const [history, setHistory] = useState<HistoryRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('agrodoenca_historico_v1');
+      return saved ? (JSON.parse(saved) as HistoryRecord[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('todos');
+  const [historySearch, setHistorySearch] = useState('');
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+  // Chat Agronômico Offline
+  const [chatInput, setChatInput] = useState('');
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
+    {
+      id: 'welcome',
+      role: 'bot',
+      title: 'Assistente Agronômico Offline',
+      body: 'Base local pronta sem internet (Mandioca, Milho, Tomate, Batata, Café, Feijão e Banana). Descreva um sintoma ou escolha um tema rápido.',
+    },
+  ]);
+
+  // Clima real via Open-Meteo (quando online) ou cálculo manual em campo (offline)
+  const [weather, setWeather] = useState<LiveWeatherState>({
+    status: 'idle',
+    tempC: null,
+    humidityPct: null,
+    windKmh: null,
+    rainMm: null,
+    days: [],
+  });
+  const [manualClimate, setManualClimate] = useState<{
+    temp: string;
+    hum: string;
+    rain: string;
+  }>({temp: '', hum: '', rain: ''});
+  const [manualResult, setManualResult] = useState<{
+    temp: number;
+    hum: number;
+    rain: number;
+    risk: 'Baixo' | 'Médio' | 'Alto';
+  } | null>(null);
+
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const chatBottomRef = useRef<HTMLDivElement | null>(null);
+
+  // Verifica disponibilidade do modelo .onnx sempre que a cultura muda
+  useEffect(() => {
+    const loaded = hasLoadedOnnxSession(crop);
+    if (loaded) {
+      setHasOnnxModel(true);
+      return;
+    }
+    checkOnnxModelAvailable(crop).then(setHasOnnxModel);
+  }, [crop]);
+
+  // Processa o carregamento manual de um modelo .onnx pelo agricultor/técnico
+  const handleOnnxUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const res = await loadCustomOnnxModel(crop, file);
+    onNotify(res.message);
+    if (res.ok) {
+      setHasOnnxModel(true);
+      if (imgRef.current && leafImgSrc) {
+        handleImageLoaded();
+      }
+    }
+  };
+
+  // Mantém a rolagem do chat sempre na mensagem mais recente
+  useEffect(() => {
+    chatBottomRef.current?.scrollIntoView({behavior: 'smooth'});
+  }, [chatMessages]);
+
+  // Consulta previsão real de 7 dias na API pública Open-Meteo
+  const fetchLiveWeather = async (lat: number, lon: number) => {
+    setWeather((prev) => ({...prev, status: 'loading'}));
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Falha Open-Meteo');
+      const data = await res.json();
+      const cur = data.current || {};
+      const daily = data.daily || {};
+      const dates: string[] = daily.time || [];
+      const tmax: number[] = daily.temperature_2m_max || [];
+      const tmin: number[] = daily.temperature_2m_min || [];
+      const psum: number[] = daily.precipitation_sum || [];
+
+      const days = dates.slice(0, 7).map((iso, i) => {
+        const dMax = Number(tmax[i] ?? 0);
+        const dMin = Number(tmin[i] ?? 0);
+        const dRain = Number(psum[i] ?? 0);
+        const avgTemp = (dMax + dMin) / 2;
+        const estHum = dRain > 2 ? 82 : Number(cur.relative_humidity_2m ?? 65);
+        return {
+          dateLabel: new Date(`${iso}T12:00:00`).toLocaleDateString('pt-PT', {
+            weekday: 'short',
+            day: '2-digit',
+          }),
+          tempMax: Math.round(dMax),
+          tempMin: Math.round(dMin),
+          rainMm: dRain,
+          risk: computePhytosanitaryRisk(avgTemp, estHum, dRain),
+        };
+      });
+
+      setWeather({
+        status: 'live',
+        tempC: cur.temperature_2m ?? null,
+        humidityPct: cur.relative_humidity_2m ?? null,
+        windKmh: cur.wind_speed_10m ?? null,
+        rainMm: cur.precipitation ?? null,
+        days,
+      });
+    } catch {
+      setWeather({
+        status: 'offline',
+        tempC: null,
+        humidityPct: null,
+        windKmh: null,
+        rainMm: null,
+        days: [],
+      });
+    }
+  };
+
+  // Atualiza automaticamente o clima ao abrir a aba Clima estando online
+  useEffect(() => {
+    if (activeView === 'clima' && isOnline) {
+      fetchLiveWeather(coords.lat, coords.lon);
+    } else if (activeView === 'clima' && !isOnline) {
+      setWeather((prev) => ({...prev, status: 'offline'}));
+    }
+  }, [activeView, coords.lat, coords.lon, isOnline]);
+
+  // Executa o motor de diagnóstico assim que a imagem da folha carrega no DOM
+  const handleImageLoaded = async () => {
+    if (!imgRef.current) return;
+    setIsInferring(true);
+    try {
+      const result = await runFieldDiagnosis(imgRef.current, crop);
+      setDiagnosis(result);
+    } finally {
+      setIsInferring(false);
+    }
+  };
+
+  // Troca a cultura ativa e reavalia a folha carregada se houver uma imagem presente
+  const handleCropChange = (nextCrop: CropId) => {
+    setCrop(nextCrop);
+    if (imgRef.current && leafImgSrc) {
+      setTimeout(() => handleImageLoaded(), 0);
+    }
+  };
+
+  // Lê foto da câmara ou galeria para pré-visualização e inferência
+  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    setLeafImgSrc(URL.createObjectURL(file));
+  };
+
+  // Limpa a fotografia atual para permitir nova captura em campo
+  const handleClearPhoto = () => {
+    setLeafImgSrc(null);
+    setDiagnosis(null);
+    setShowPreprocessed(false);
+    setTalhaoNote('');
+  };
+
+  // Persiste o histórico em localStorage com fallback sem miniaturas se exceder quota
+  const persistHistory = (items: HistoryRecord[]) => {
+    setHistory(items);
+    try {
+      localStorage.setItem('agrodoenca_historico_v1', JSON.stringify(items));
+    } catch {
+      try {
+        const compact = items.map(({thumbnail: _, ...rest}) => rest);
+        localStorage.setItem('agrodoenca_historico_v1', JSON.stringify(compact));
+      } catch {
+        // Ignora erro caso o navegador bloqueie escrita local
+      }
+    }
+  };
+
+  // Guarda o diagnóstico atual com miniatura, coordenadas GPS e nota opcional do talhão
+  const handleSaveHistory = () => {
+    if (!diagnosis) return;
+    const now = new Date();
+    const datePart = now.toLocaleDateString('pt-PT', {day: '2-digit', month: '2-digit'});
+    const timePart = now.toLocaleTimeString('pt-PT', {hour: '2-digit', minute: '2-digit'});
+    const thumb = imgRef.current ? createLeafThumbnailDataUrl(imgRef.current) : '';
+    const cleanNote = talhaoNote.trim();
+
+    const item: HistoryRecord = {
+      id: `h-${Date.now()}`,
+      titulo: diagnosis.top.cls.nome,
+      cultura: `${crop === 'mandioca' ? 'Mandioca' : 'Milho'} · ${locName.split(',')[0]}`,
+      culturaId: crop,
+      classeId: diagnosis.top.cls.id,
+      tipo: diagnosis.top.cls.tipo,
+      confianca: diagnosis.top.prob,
+      data: `${datePart} · ${timePart}`,
+      timestamp: now.toISOString(),
+      talhao: cleanNote || undefined,
+      coords: {...coords},
+      origem: diagnosis.usedOnnx
+        ? 'onnx-local'
+        : diagnosis.qualityIssue
+          ? 'bloqueio-qualidade'
+          : 'triagem-visual',
+      isUncertain: diagnosis.isUncertain,
+      thumbnail: thumb || undefined,
+      chatQuery: diagnosis.top.cls.chat_query || diagnosis.top.cls.nome,
+    };
+
+    const next = [item, ...history].slice(0, 50);
+    persistHistory(next);
+    setTalhaoNote('');
+    onNotify('Diagnóstico guardado no histórico local.');
+  };
+
+  // Remove um registo específico do histórico local
+  const handleDeleteHistoryItem = (id: string) => {
+    const next = history.filter((item) => item.id !== id);
+    persistHistory(next);
+  };
+
+  // Exige confirmação em dois cliques para limpar todo o histórico local
+  const handleClearAllHistory = () => {
+    if (!confirmClearAll) {
+      setConfirmClearAll(true);
+      setTimeout(() => setConfirmClearAll(false), 3500);
+      return;
+    }
+    persistHistory([]);
+    setConfirmClearAll(false);
+    onNotify('Histórico local limpo.');
+  };
+
+  // Exporta os registos do histórico em formato CSV compatível com Excel (UTF-8 com BOM)
+  const handleExportHistoryCsv = () => {
+    if (history.length === 0) return;
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Data/Hora', 'Cultura', 'Talhao/Nota', 'Diagnostico', 'Tipo', 'Confianca (%)', 'Origem', 'Latitude', 'Longitude'];
+    const rows = history.map((h) => [
+      h.data,
+      h.cultura,
+      h.talhao || '',
+      h.titulo,
+      h.tipo || '',
+      h.confianca.toFixed(1),
+      h.origem,
+      h.coords?.lat ?? '',
+      h.coords?.lon ?? '',
+    ]);
+    const csv = '\uFEFF' + [header, ...rows].map((r) => r.map(esc).join(';')).join('\n');
+    const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `agrodoenca_historico_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    onNotify('CSV do histórico exportado.');
+  };
+
+  // Calcula indicadores resumidos do histórico guardado no dispositivo
+  const historyStats = useMemo(() => {
+    const total = history.length;
+    const saudaveis = history.filter(
+      (h) => h.classeId === 'healthy' || h.tipo === 'Saudável'
+    ).length;
+    const alertas = history.filter(
+      (h) => h.classeId !== 'healthy' && h.tipo !== 'Saudável' && h.classeId !== 'unknown'
+    ).length;
+    return {total, saudaveis, alertas};
+  }, [history]);
+
+  // Filtra o histórico por aba (Todos, Mandioca, Milho, Alertas) e texto pesquisado
+  const filteredHistory = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    return history.filter((item) => {
+      if (historyFilter === 'mandioca') {
+        const isMandioca =
+          item.culturaId === 'mandioca' || item.cultura.toLowerCase().includes('mandioca');
+        if (!isMandioca) return false;
+      } else if (historyFilter === 'milho') {
+        const isMilho =
+          item.culturaId === 'milho' || item.cultura.toLowerCase().includes('milho');
+        if (!isMilho) return false;
+      } else if (historyFilter === 'alertas') {
+        const isAlert =
+          item.classeId !== 'healthy' && item.tipo !== 'Saudável' && item.classeId !== 'unknown';
+        if (!isAlert) return false;
+      }
+      if (!q) return true;
+      return (
+        item.titulo.toLowerCase().includes(q) ||
+        item.cultura.toLowerCase().includes(q) ||
+        (item.talhao || '').toLowerCase().includes(q)
+      );
+    });
+  }, [history, historyFilter, historySearch]);
+
+  // Executa pesquisa na base agronômica offline e acrescenta resposta no chat
+  const runOfflineChatQuery = (queryText: string) => {
+    const trimmed = queryText.trim();
+    if (!trimmed) return;
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      body: trimmed,
+    };
+    const matches = searchOfflineAgronomy(trimmed, crop);
+    const botMsgs: ChatMessage[] =
+      matches.length > 0
+        ? matches.map((m, i) => ({
+            id: `b-${Date.now()}-${i}`,
+            role: 'bot',
+            title: `${m.titulo} (${m.culturas.join(', ')})`,
+            body: m.resposta,
+          }))
+        : [
+            {
+              id: `b-${Date.now()}`,
+              role: 'bot',
+              title: 'Nenhum sintoma exato encontrado',
+              body: 'Tente incluir a cultura (mandioca, milho, tomate, batata, café, feijão ou banana) e o sintoma observado (ex.: folha amarela, manchas escuras, murcha ou lagarta).',
+            },
+          ];
+
+    setChatMessages((prev) => [...prev, userMsg, ...botMsgs]);
+  };
+
+  // Envia a pergunta escrita pelo utilizador no formulário do chat
+  const handleChatSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!chatInput.trim()) return;
+    const q = chatInput;
+    setChatInput('');
+    runOfflineChatQuery(q);
+  };
+
+  // Calcula manualmente o risco fitossanitário em campo sem internet
+  const handleManualClimateSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const t = parseFloat(manualClimate.temp);
+    const h = parseFloat(manualClimate.hum);
+    const r = parseFloat(manualClimate.rain || '0');
+    if (Number.isNaN(t) || Number.isNaN(h)) {
+      onNotify('Preencha temperatura e humidade observadas.');
+      return;
+    }
+    setManualResult({
+      temp: t,
+      hum: Math.max(0, Math.min(100, h)),
+      rain: Math.max(0, r),
+      risk: computePhytosanitaryRisk(t, h, r),
+    });
+  };
+
+  // Captura as coordenadas GPS atuais do dispositivo para associar aos registos e clima
+  const handleGpsClick = () => {
+    if (!navigator.geolocation) {
+      onNotify('GPS indisponível neste dispositivo.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          lat: Number(pos.coords.latitude.toFixed(4)),
+          lon: Number(pos.coords.longitude.toFixed(4)),
+        });
+        setLocName('Posição GPS');
+        onNotify('Coordenadas GPS atualizadas.');
+      },
+      () => onNotify('Não foi possível obter GPS agora.')
+    );
+  };
+
+  // Pesquisa cidade via Open-Meteo Geocoding quando online ou define o nome localmente quando offline
+  const handleLocSearchSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const q = locSearch.trim();
+    if (!q) return;
+    if (isOnline) {
+      try {
+        const res = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=pt`
+        );
+        if (res.ok) {
+          const geo = await res.json();
+          const hit = geo.results?.[0];
+          if (hit) {
+            setLocName(`${hit.name}${hit.country ? `, ${hit.country}` : ''}`);
+            setCoords({lat: Number(hit.latitude.toFixed(4)), lon: Number(hit.longitude.toFixed(4))});
+            onNotify(`Localidade atualizada: ${hit.name}`);
+            return;
+          }
+        }
+      } catch {
+        // Fallback offline define apenas o nome da localidade abaixo
+      }
+    }
+    setLocName(q);
+    onNotify(`Localidade definida: ${q}`);
+  };
+
+  const topCls = diagnosis?.top.cls;
+  const topProb = diagnosis?.top.prob ?? 0;
+
+  return (
+    <div className="min-h-screen relative text-[#181D18] dark:text-[#DFE4DB] pb-24 md:pb-8 transition-colors">
+      {/* Atmosfera suave estilo Apple Glass (Diurno e Noturno) */}
+      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute -top-36 -left-20 w-[32rem] h-[32rem] rounded-full bg-[#1B7A3C]/20 dark:bg-[#1B7A3C]/22 blur-3xl" />
+        <div className="absolute top-12 right-0 w-[30rem] h-[30rem] rounded-full bg-[#D3E8FF]/85 dark:bg-[#003355]/35 blur-3xl" />
+        <div className="absolute -bottom-24 left-1/3 w-[28rem] h-[28rem] rounded-full bg-[#D8F5DF]/75 dark:bg-[#1B7A3C]/18 blur-3xl" />
+      </div>
+
+      <div className="max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 flex flex-col gap-5">
+        {/* Cabeçalho único compacto em cápsula flutuante */}
+        <header className="md:sticky md:top-4 z-30 rounded-full apple-glass-elevated px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2">
+          {/* Logótipo AgroDoença */}
+          <button
+            type="button"
+            onClick={onOpenLanding}
+            title="Ver apresentação"
+            className="flex items-center gap-2 shrink-0 text-left"
+          >
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center shadow-sm shadow-[#00602A]/25">
+              <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                eco
+              </span>
+            </div>
+            <span className="font-headline text-base sm:text-lg font-bold text-[#181D18] dark:text-[#DFE4DB] whitespace-nowrap">
+              AgroDoença
+            </span>
+          </button>
+
+          {/* Segmented Control (Desktop apenas) */}
+          <nav aria-label="Navegação principal" className="hidden md:flex items-center">
+            <div role="tablist" aria-label="Secções" className="inline-flex items-center gap-1 p-1 rounded-full apple-glass-well">
+              {(
+                [
+                  ['diagnostico', 'document_scanner', 'Diagnóstico'],
+                  ['chat', 'forum', 'Chat'],
+                  ['clima', 'partly_cloudy_day', 'Clima'],
+                  ['satelite', 'location_on', 'Parcela'],
+                ] as const
+              ).map(([id, icon, label]) => {
+                const active = activeView === id;
+                return (
+                  <button
+                    key={id}
+                    role="tab"
+                    type="button"
+                    aria-selected={active}
+                    onClick={() => setActiveView(id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${
+                      active
+                        ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
+                        : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      {icon}
+                    </span>
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Seletor de Cultura + Tema Diurno/Noturno + Instalar PWA */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div role="group" aria-label="Cultura" className="inline-flex items-center gap-0.5 p-0.5 rounded-full apple-glass-well">
+              {(
+                [
+                  ['mandioca', 'Mandioca'],
+                  ['milho', 'Milho'],
+                ] as const
+              ).map(([cId, label]) => {
+                const active = crop === cId;
+                return (
+                  <button
+                    key={cId}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleCropChange(cId)}
+                    className={`px-2.5 sm:px-3 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap ${
+                      active
+                        ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
+                        : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              title={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
+              aria-label={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full apple-pill-btn flex items-center justify-center text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition shrink-0"
+            >
+              <span className="material-symbols-outlined text-base" aria-hidden="true">
+                {isDark ? 'light_mode' : 'dark_mode'}
+              </span>
+            </button>
+
+            {!isInstalled && isInstallable && (
+              <button
+                type="button"
+                onClick={install}
+                title="Instalar aplicativo PWA"
+                aria-label="Instalar aplicativo PWA"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center hover:opacity-95 transition shrink-0"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  install_mobile
+                </span>
+              </button>
+            )}
+            {!isInstalled && !isInstallable && isIOS && (
+              <button
+                type="button"
+                onClick={() => setShowIOSInstallModal(true)}
+                title="Instalar no iPhone / iPad"
+                aria-label="Instalar no iPhone ou iPad"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center hover:opacity-95 transition shrink-0"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  ios_share
+                </span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex flex-col gap-5">
+          {/* PANEL 1: DIAGNÓSTICO IA */}
+          {activeView === 'diagnostico' && (
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Coluna Principal: Captura & Resultado */}
+              <div className="lg:col-span-7 flex flex-col gap-5">
+                <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+                  <header className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h1 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                        Diagnóstico de {crop === 'mandioca' ? 'Mandioca' : 'Milho'}
+                      </h1>
+                      <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                        {hasOnnxModel
+                          ? `Modelo modelo_${crop}.onnx ativo offline`
+                          : 'Pré-processamento 224×224 local · pronto sem internet'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label
+                        htmlFor="onnx-upload-react"
+                        className="cursor-pointer px-3 py-1 rounded-full apple-pill-btn text-xs font-semibold text-[#00602A] dark:text-[#80DA91] hover:opacity-90 transition"
+                        title={`Carregar modelo_${crop}.onnx para inferência CNN real`}
+                      >
+                        {hasOnnxModel ? 'ONNX ativo' : '+ Carregar .onnx'}
+                        <input
+                          id="onnx-upload-react"
+                          type="file"
+                          accept=".onnx"
+                          onChange={handleOnnxUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                      <span
+                        title={swReady ? 'PWA ativo em cache offline' : 'Modo navegador'}
+                        className="px-3 py-1 rounded-full apple-glass-well text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]"
+                      >
+                        {isOnline ? (swReady ? 'Online · PWA' : 'Online') : 'Offline · PWA'}
+                      </span>
+                    </div>
+                  </header>
+
+                  {/* Área da Fotografia */}
+                  {!leafImgSrc ? (
+                    <div className="rounded-2xl apple-glass-well p-6 sm:p-10 flex flex-col items-center justify-center text-center gap-4 min-h-64">
+                      <div className="w-14 h-14 rounded-2xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center">
+                        <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+                          add_a_photo
+                        </span>
+                      </div>
+                      <div className="max-w-sm">
+                        <p className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                          Fotografe uma folha no campo
+                        </p>
+                        <p className="text-sm text-[#3F493F] dark:text-[#BECABC] mt-1">
+                          Aproxime a câmara a 20–30 cm de uma única folha com luz natural.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2.5">
+                        <label
+                          htmlFor="leaf-camera-react"
+                          className="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-md shadow-[#00602A]/20 hover:opacity-95 transition text-sm font-semibold"
+                        >
+                          <span className="material-symbols-outlined text-base" aria-hidden="true">
+                            photo_camera
+                          </span>
+                          <span>Tirar foto</span>
+                          <input
+                            id="leaf-camera-react"
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            onChange={handleFileUpload}
+                            className="sr-only"
+                          />
+                        </label>
+                        <label
+                          htmlFor="leaf-upload-react"
+                          className="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition text-sm font-semibold"
+                        >
+                          <span className="material-symbols-outlined text-base text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
+                            photo_library
+                          </span>
+                          <span>Galeria</span>
+                          <input
+                            id="leaf-upload-react"
+                            type="file"
+                            accept="image/*"
+                            onChange={handleFileUpload}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Pré-visualização da folha selecionada com alternância para recorte 224x224 */}
+                      <div className="relative rounded-2xl overflow-hidden border border-white/60 dark:border-white/10 bg-[#F0F5EC] dark:bg-[#181D18]">
+                        <img
+                          ref={imgRef}
+                          src={leafImgSrc}
+                          onLoad={handleImageLoaded}
+                          alt="Folha selecionada para análise"
+                          className="w-full h-64 sm:h-80 object-cover block"
+                        />
+                        {showPreprocessed && diagnosis?.preprocessedDataUrl && (
+                          <img
+                            src={diagnosis.preprocessedDataUrl}
+                            alt="Recorte 224x224 pré-processado"
+                            className="absolute bottom-3 right-3 w-20 h-20 sm:w-24 sm:h-24 rounded-xl border-2 border-white shadow-lg object-cover"
+                          />
+                        )}
+
+                        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+                          <span className="px-3 py-1 rounded-full bg-white/85 dark:bg-[#181D18]/85 backdrop-blur-md text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                            {isInferring
+                              ? 'A analisar...'
+                              : diagnosis?.usedOnnx
+                                ? 'Inferência CNN (ONNX)'
+                                : diagnosis?.qualityIssue
+                                  ? 'Bloqueio de qualidade'
+                                  : 'Pré-triagem visual (sem .onnx)'}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              aria-pressed={showPreprocessed}
+                              onClick={() => setShowPreprocessed((v) => !v)}
+                              className="px-3 py-1 rounded-full bg-white/85 dark:bg-[#181D18]/85 backdrop-blur-md text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]"
+                            >
+                              224×224
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleClearPhoto}
+                              className="px-3 py-1 rounded-full bg-[#2D322C]/85 backdrop-blur-md text-white text-xs font-semibold"
+                            >
+                              Nova foto
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {diagnosis && topCls && (
+                        <div className="flex flex-col gap-4 pt-1">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                                  {topCls.nome}
+                                </h2>
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getTypeBadgeClass(topCls.tipo)}`}
+                                >
+                                  {topCls.tipo}
+                                </span>
+                              </div>
+                              <p className="text-sm text-[#3F493F] dark:text-[#BECABC] mt-1">{topCls.descricao}</p>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC] block">
+                                Confiança
+                              </span>
+                              <span className="font-headline text-3xl font-bold text-[#00602A] dark:text-[#80DA91] tabular-nums">
+                                {topProb.toFixed(1).replace('.', ',')}%
+                              </span>
+                            </div>
+                          </div>
+
+                          {diagnosis.isUncertain && diagnosis.uncertaintyReason && (
+                            <div className="p-3.5 rounded-2xl bg-[#FFECD6]/80 dark:bg-[#B25E00]/20 border border-[#D9822B]/30 text-[#4D2600] dark:text-[#FFECD6] flex items-start gap-2.5 text-xs sm:text-sm">
+                              <span className="material-symbols-outlined text-base shrink-0 mt-0.5" aria-hidden="true">
+                                warning
+                              </span>
+                              <span>{diagnosis.uncertaintyReason}</span>
+                            </div>
+                          )}
+
+                          <div className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
+                            {diagnosis.ranked.slice(0, 3).map((item, idx) => (
+                              <div key={item.cls.id}>
+                                <div className="flex justify-between text-xs sm:text-sm text-[#181D18] dark:text-[#DFE4DB] mb-1">
+                                  <span className={idx === 0 ? 'font-semibold' : 'text-[#3F493F] dark:text-[#BECABC]'}>
+                                    {item.cls.nome}
+                                  </span>
+                                  <span className="font-mono tabular-nums">
+                                    {item.prob.toFixed(1).replace('.', ',')}%
+                                  </span>
+                                </div>
+                                <div className="w-full h-1.5 rounded-full bg-[#DFE4DB] dark:bg-[#313630] overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full ${
+                                      idx === 0 ? 'bg-[#00602A] dark:bg-[#80DA91]' : 'bg-[#6F7A6E] dark:bg-[#899487]'
+                                    }`}
+                                    style={{width: `${Math.min(100, Math.max(0, item.prob))}%`}}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <footer className="flex flex-col gap-2.5 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60">
+                            <input
+                              type="text"
+                              value={talhaoNote}
+                              onChange={(e) => setTalhaoNote(e.target.value)}
+                              maxLength={60}
+                              placeholder="Talhão ou nota para o histórico (opcional)..."
+                              aria-label="Talhão ou nota opcional"
+                              className="w-full px-4 py-2 rounded-full apple-glass-well border-0 text-xs sm:text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
+                            />
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveView('chat');
+                                  runOfflineChatQuery(topCls.chat_query || topCls.nome);
+                                }}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
+                              >
+                                <span className="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
+                                  forum
+                                </span>
+                                <span>Consultar no chat</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleSaveHistory}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold"
+                              >
+                                <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                                  bookmark_add
+                                </span>
+                                <span>Guardar no histórico</span>
+                              </button>
+                            </div>
+                          </footer>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </article>
+              </div>
+
+              {/* Coluna Secundária: Recomendações + Histórico Local Refinado */}
+              <div className="lg:col-span-5 flex flex-col gap-5">
+                {diagnosis && topCls && (
+                  <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+                    <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                      Ações recomendadas (48h)
+                    </h2>
+                    <ul className="flex flex-col gap-2">
+                      {topCls.recomendacoes.map((rec) => (
+                        <li
+                          key={rec}
+                          className="p-3.5 rounded-2xl apple-glass-well flex items-start gap-2"
+                        >
+                          <span className="material-symbols-outlined text-[#00602A] dark:text-[#80DA91] text-lg mt-0.5" aria-hidden="true">
+                            check_circle
+                          </span>
+                          <span className="text-sm text-[#181D18] dark:text-[#DFE4DB]">{rec}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                )}
+
+                <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3.5">
+                  <header className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
+                        history
+                      </span>
+                      <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                        Histórico local
+                      </h2>
+                    </div>
+                    {history.length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleExportHistoryCsv}
+                          title="Exportar histórico em CSV"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#00602A] dark:text-[#80DA91]"
+                        >
+                          <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                            table_view
+                          </span>
+                          <span>CSV</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleClearAllHistory}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
+                            confirmClearAll
+                              ? 'bg-[#BA1A1A] text-white'
+                              : 'apple-pill-btn text-[#3F493F] dark:text-[#BECABC]'
+                          }`}
+                        >
+                          {confirmClearAll ? 'Confirmar' : 'Limpar'}
+                        </button>
+                      </div>
+                    )}
+                  </header>
+
+                  {history.length === 0 ? (
+                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC] p-4 rounded-2xl apple-glass-well">
+                      Ainda não há diagnósticos guardados neste dispositivo. Analise uma folha e toque em Guardar no histórico.
+                    </p>
+                  ) : (
+                    <>
+                      {/* Resumo real dos registos */}
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="px-3 py-2 rounded-2xl apple-glass-well text-center">
+                          <span className="text-[11px] text-[#3F493F] dark:text-[#BECABC] block">Total</span>
+                          <span className="font-headline text-base font-bold text-[#181D18] dark:text-[#DFE4DB] tabular-nums">
+                            {historyStats.total}
+                          </span>
+                        </div>
+                        <div className="px-3 py-2 rounded-2xl apple-glass-well text-center">
+                          <span className="text-[11px] text-[#3F493F] dark:text-[#BECABC] block">Saudáveis</span>
+                          <span className="font-headline text-base font-bold text-[#00602A] dark:text-[#80DA91] tabular-nums">
+                            {historyStats.saudaveis}
+                          </span>
+                        </div>
+                        <div className="px-3 py-2 rounded-2xl apple-glass-well text-center">
+                          <span className="text-[11px] text-[#3F493F] dark:text-[#BECABC] block">Alertas</span>
+                          <span className="font-headline text-base font-bold text-[#B25E00] dark:text-[#FFECD6] tabular-nums">
+                            {historyStats.alertas}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Filtros + Busca rápida */}
+                      <div className="flex flex-col gap-2">
+                        <div role="group" aria-label="Filtrar histórico" className="grid grid-cols-4 gap-1 p-1 rounded-full apple-glass-well">
+                          {(
+                            [
+                              ['todos', 'Todos'],
+                              ['mandioca', 'Mandioca'],
+                              ['milho', 'Milho'],
+                              ['alertas', 'Alertas'],
+                            ] as const
+                          ).map(([fid, label]) => {
+                            const active = historyFilter === fid;
+                            return (
+                              <button
+                                key={fid}
+                                type="button"
+                                onClick={() => setHistoryFilter(fid)}
+                                className={`py-1 rounded-full text-[11px] font-semibold transition ${
+                                  active
+                                    ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
+                                    : 'text-[#3F493F] dark:text-[#BECABC]'
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {history.length >= 3 && (
+                          <input
+                            type="search"
+                            value={historySearch}
+                            onChange={(e) => setHistorySearch(e.target.value)}
+                            placeholder="Filtrar por doença, talhão ou cidade..."
+                            aria-label="Filtrar histórico"
+                            className="w-full px-3.5 py-1.5 rounded-full apple-glass-well border-0 text-xs text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
+                          />
+                        )}
+                      </div>
+
+                      {/* Lista refinada */}
+                      {filteredHistory.length === 0 ? (
+                        <p className="text-xs text-[#3F493F] dark:text-[#BECABC] p-3 rounded-2xl apple-glass-well text-center">
+                          Nenhum registo corresponde a este filtro.
+                        </p>
+                      ) : (
+                        <ul className="flex flex-col gap-2 max-h-96 overflow-y-auto pr-0.5">
+                          {filteredHistory.map((item) => (
+                            <li
+                              key={item.id}
+                              className="p-2.5 rounded-2xl apple-glass-well flex items-center justify-between gap-2.5"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {item.thumbnail ? (
+                                  <img
+                                    src={item.thumbnail}
+                                    alt={item.titulo}
+                                    className="w-11 h-11 rounded-xl object-cover shrink-0 border border-white/50 dark:border-white/10"
+                                  />
+                                ) : (
+                                  <div className="w-11 h-11 rounded-xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/30 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center shrink-0">
+                                    <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                                      eco
+                                    </span>
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p className="text-xs sm:text-sm font-semibold text-[#181D18] dark:text-[#DFE4DB] truncate max-w-[11rem]">
+                                      {item.titulo}
+                                    </p>
+                                    {item.tipo && (
+                                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${getTypeBadgeClass(item.tipo)}`}>
+                                        {item.tipo}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC] truncate">
+                                    {item.talhao ? `${item.talhao} · ` : ''}
+                                    {item.cultura} · {item.data}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="font-mono text-xs font-semibold text-[#00602A] dark:text-[#80DA91] tabular-nums mr-0.5">
+                                  {item.confianca.toFixed(0)}%
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveView('chat');
+                                    runOfflineChatQuery(item.chatQuery || item.titulo);
+                                  }}
+                                  title="Consultar tratamento no Chat"
+                                  aria-label="Consultar no chat"
+                                  className="w-7 h-7 rounded-full hover:bg-white/60 dark:hover:bg-white/10 flex items-center justify-center text-[#00602A] dark:text-[#80DA91]"
+                                >
+                                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                                    forum
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteHistoryItem(item.id)}
+                                  aria-label="Remover registo"
+                                  className="w-7 h-7 rounded-full hover:bg-white/60 dark:hover:bg-white/10 flex items-center justify-center text-[#6F7A6E] dark:text-[#899487]"
+                                >
+                                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                                    close
+                                  </span>
+                                </button>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  )}
+                </article>
+              </div>
+            </section>
+          )}
+
+          {/* PAINEL 2: CHAT AGRONÔMICO 100% OFFLINE (7 CULTURAS) */}
+          {activeView === 'chat' && (
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Coluna principal de conversa local */}
+              <div className="lg:col-span-8">
+                <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+                  <header className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
+                    <div>
+                      <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                        Chat Agronômico Offline
+                      </h2>
+                      <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                        Mandioca, Milho, Tomate, Batata, Café, Feijão e Banana sem internet.
+                      </p>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#003916] dark:text-[#ABFFB7] text-xs font-semibold">
+                      {getAgroBase().length} guias locais
+                    </span>
+                  </header>
+
+                  {/* Lista rolável de perguntas do utilizador e respostas do RAG local */}
+                  <div className="flex flex-col gap-3 max-h-[24rem] overflow-y-auto pr-1">
+                    {chatMessages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={
+                          msg.role === 'user'
+                            ? 'self-end max-w-[85%] p-3.5 rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
+                            : 'self-start max-w-[92%] p-3.5 rounded-2xl apple-glass-well border border-white/50 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB]'
+                        }
+                      >
+                        {msg.title && (
+                          <p className="font-headline text-sm sm:text-base font-bold text-[#00602A] dark:text-[#80DA91] mb-1">
+                            {msg.title}
+                          </p>
+                        )}
+                        <p className={`text-sm ${msg.role === 'user' ? 'text-white' : 'text-[#3F493F] dark:text-[#BECABC]'}`}>
+                          {msg.body}
+                        </p>
+                      </div>
+                    ))}
+                    <div ref={chatBottomRef} />
+                  </div>
+
+                  {/* Formulário de envio de dúvida agronômica */}
+                  <form onSubmit={handleChatSubmit} className="flex items-center gap-2 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60">
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      placeholder="Descreva o sintoma ou cultura..."
+                      aria-label="Descreva o sintoma ou praga"
+                      className="flex-1 min-w-0 px-4 py-2.5 rounded-full apple-glass-well border-0 text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
+                    />
+                    <button
+                      type="submit"
+                      aria-label="Enviar pergunta"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-md shadow-[#00602A]/20 hover:opacity-95 transition text-sm font-semibold shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-base" aria-hidden="true">
+                        send
+                      </span>
+                      <span className="hidden sm:inline">Consultar</span>
+                    </button>
+                  </form>
+                </article>
+              </div>
+
+              {/* Barra lateral com atalhos de consulta rápida */}
+              <aside className="lg:col-span-4">
+                <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+                  <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                    Temas rápidos
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {QUICK_CHAT_QUERIES.map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => runOfflineChatQuery(item.query)}
+                        className="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB] hover:text-[#00602A] dark:hover:text-[#80DA91] transition"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </article>
+              </aside>
+            </section>
+          )}
+
+          {/* PAINEL 3: CLIMA & RISCO FITOSSANITÁRIO */}
+          {activeView === 'clima' && (
+            <section className="flex flex-col gap-5">
+              <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                    Localidade: {locName}
+                  </h2>
+                  <span className="font-mono text-xs text-[#3F493F] dark:text-[#BECABC] tabular-nums">
+                    {coords.lat.toFixed(3)}, {coords.lon.toFixed(3)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <form onSubmit={handleLocSearchSubmit} className="relative flex items-center flex-1 min-w-48">
+                    <span aria-hidden="true" className="material-symbols-outlined absolute left-3 text-[#3F493F] dark:text-[#899487] text-base pointer-events-none">
+                      search
+                    </span>
+                    <input
+                      type="search"
+                      value={locSearch}
+                      onChange={(e) => setLocSearch(e.target.value)}
+                      placeholder="Pesquisar cidade..."
+                      aria-label="Pesquisar cidade"
+                      className="w-full pl-9 pr-4 py-2 rounded-full apple-glass-well border-0 text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
+                    />
+                  </form>
+                  <button
+                    type="button"
+                    onClick={handleGpsClick}
+                    className="inline-flex items-center gap-1 px-4 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]"
+                  >
+                    <span className="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
+                      my_location
+                    </span>
+                    <span>GPS</span>
+                  </button>
+                  {PRESET_LOCATIONS.map((loc) => (
+                    <button
+                      key={loc.short}
+                      type="button"
+                      onClick={() => {
+                        setLocName(loc.full);
+                        setCoords({lat: loc.lat, lon: loc.lon});
+                      }}
+                      className="px-3 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white"
+                    >
+                      {loc.short}
+                    </button>
+                  ))}
+                </div>
+              </article>
+
+              {weather.status === 'loading' && (
+                <article className="p-6 rounded-3xl apple-glass text-sm text-[#3F493F] dark:text-[#BECABC]">
+                  A consultar dados meteorológicos reais em Open-Meteo...
+                </article>
+              )}
+
+              {weather.status === 'live' && weather.tempC !== null && (
+                <>
+                  <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-14 h-14 rounded-2xl bg-[#D3E8FF] dark:bg-[#003355] text-[#003355] dark:text-[#D3E8FF] flex items-center justify-center">
+                        <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+                          partly_cloudy_day
+                        </span>
+                      </div>
+                      <div>
+                        <p className="font-headline text-3xl sm:text-4xl font-bold text-[#181D18] dark:text-[#DFE4DB] tabular-nums">
+                          {Math.round(weather.tempC)}°C
+                        </p>
+                        <p className="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
+                          Dados ao vivo Open-Meteo · {locName}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-5">
+                      <div>
+                        <span className="text-xs text-[#3F493F] dark:text-[#BECABC] block">Humidade</span>
+                        <span className="font-headline text-xl font-bold tabular-nums">
+                          {weather.humidityPct ?? '--'}%
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-xs text-[#3F493F] dark:text-[#BECABC] block">Vento</span>
+                        <span className="font-headline text-xl font-bold tabular-nums">
+                          {weather.windKmh ?? '--'} km/h
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-xs text-[#3F493F] dark:text-[#BECABC] block">Chuva</span>
+                        <span className="font-headline text-xl font-bold tabular-nums">
+                          {weather.rainMm ?? 0} mm
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+
+                  {weather.days.length > 0 && (
+                    <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+                      <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                        Previsão de 7 dias e risco fitossanitário
+                      </h3>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                        {weather.days.map((d) => (
+                          <div
+                            key={d.dateLabel}
+                            className="p-3 rounded-2xl apple-glass-well flex flex-col items-center gap-1 text-center"
+                          >
+                            <span className="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">{d.dateLabel}</span>
+                            <span className="font-headline text-sm font-bold tabular-nums">
+                              {d.tempMax}° / {d.tempMin}°
+                            </span>
+                            <span className="font-mono text-xs text-[#3F493F] dark:text-[#BECABC] tabular-nums">
+                              {d.rainMm.toFixed(1).replace('.', ',')} mm
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                d.risk === 'Alto'
+                                  ? 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/45 dark:text-[#FFDAD6]'
+                                  : d.risk === 'Médio'
+                                    ? 'bg-[#FFECD6] text-[#4D2600] dark:bg-[#B25E00]/35 dark:text-[#FFECD6]'
+                                    : 'bg-[#D8F5DF] text-[#003916] dark:bg-[#1B7A3C]/35 dark:text-[#ABFFB7]'
+                              }`}
+                            >
+                              {d.risk}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </article>
+                  )}
+                </>
+              )}
+
+              <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+                <div>
+                  <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                    Cálculo de risco em campo (Offline)
+                  </h3>
+                  <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                    Informe os valores medidos no local para calcular o risco fitossanitário sem depender de internet.
+                  </p>
+                </div>
+                <form onSubmit={handleManualClimateSubmit} className="flex flex-wrap items-end gap-3">
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
+                    <span>Temperatura (°C)</span>
+                    <input
+                      type="number"
+                      placeholder="Ex.: 26"
+                      value={manualClimate.temp}
+                      onChange={(e) => setManualClimate((m) => ({...m, temp: e.target.value}))}
+                      className="w-28 px-3 py-2 rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
+                    <span>Humidade (%)</span>
+                    <input
+                      type="number"
+                      placeholder="Ex.: 78"
+                      value={manualClimate.hum}
+                      onChange={(e) => setManualClimate((m) => ({...m, hum: e.target.value}))}
+                      className="w-28 px-3 py-2 rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
+                    <span>Chuva (mm)</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      placeholder="Ex.: 0"
+                      value={manualClimate.rain}
+                      onChange={(e) => setManualClimate((m) => ({...m, rain: e.target.value}))}
+                      className="w-28 px-3 py-2 rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition"
+                  >
+                    Calcular risco
+                  </button>
+                </form>
+
+                {manualResult && (
+                  <div className="p-4 rounded-2xl apple-glass-well flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm text-[#181D18] dark:text-[#DFE4DB]">
+                      Leitura: {manualResult.temp}°C · {manualResult.hum}% humidade · {manualResult.rain} mm chuva
+                    </span>
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                        manualResult.risk === 'Alto'
+                          ? 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/45 dark:text-[#FFDAD6]'
+                          : manualResult.risk === 'Médio'
+                            ? 'bg-[#FFECD6] text-[#4D2600] dark:bg-[#B25E00]/35 dark:text-[#FFECD6]'
+                            : 'bg-[#D8F5DF] text-[#003916] dark:bg-[#1B7A3C]/35 dark:text-[#ABFFB7]'
+                      }`}
+                    >
+                      Risco {manualResult.risk}
+                    </span>
+                  </div>
+                )}
+              </article>
+            </section>
+          )}
+
+          {/* PAINEL 4: PARCELA & COORDENADAS GPS */}
+          {activeView === 'satelite' && (
+            <section className="flex flex-col gap-5">
+              <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+                <header className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                      Localização da parcela
+                    </h2>
+                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                      {locName} · {coords.lat.toFixed(4)}, {coords.lon.toFixed(4)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGpsClick}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition"
+                  >
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      my_location
+                    </span>
+                    <span>Capturar GPS atual</span>
+                  </button>
+                </header>
+
+                {/* Mapa OpenStreetMap quando há internet; indicador GPS offline caso contrário */}
+                {isOnline ? (
+                  <div className="rounded-2xl overflow-hidden border border-white/60 dark:border-white/10 h-80 bg-[#F0F5EC] dark:bg-[#181D18]">
+                    <iframe
+                      title="Mapa da parcela"
+                      className="w-full h-full border-0"
+                      loading="lazy"
+                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.lon - 0.03}%2C${coords.lat - 0.03}%2C${coords.lon + 0.03}%2C${coords.lat + 0.03}&layer=mapnik&marker=${coords.lat}%2C${coords.lon}`}
+                    />
+                  </div>
+                ) : (
+                  <div className="p-6 rounded-2xl apple-glass-well text-center flex flex-col items-center gap-2">
+                    <span className="material-symbols-outlined text-3xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
+                      offline_pin
+                    </span>
+                    <p className="font-headline text-base font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                      Modo Offline — Coordenadas GPS guardadas
+                    </p>
+                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                      O mapa de satélite requer internet, mas o GPS continua a registar a posição da sua parcela para associar aos diagnósticos.
+                    </p>
+                  </div>
+                )}
+              </article>
+            </section>
+          )}
+        </main>
+      </div>
+
+      {/* Barra inferior flutuante estilo iOS (apenas para ecrãs móveis) */}
+      <nav
+        aria-label="Navegação móvel"
+        className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full apple-glass-elevated px-2 py-1.5 grid grid-cols-4 gap-1"
+      >
+        {(
+          [
+            ['diagnostico', 'document_scanner', 'Diagnóstico'],
+            ['chat', 'forum', 'Chat'],
+            ['clima', 'partly_cloudy_day', 'Clima'],
+            ['satelite', 'location_on', 'Parcela'],
+          ] as const
+        ).map(([id, icon, label]) => {
+          const active = activeView === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveView(id)}
+              className={`flex flex-col items-center justify-center py-1.5 rounded-full transition ${
+                active
+                  ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
+                  : 'text-[#3F493F] dark:text-[#BECABC]'
+              }`}
+            >
+              <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                {icon}
+              </span>
+              <span className="text-[10px] font-semibold mt-0.5 leading-none">{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Janela modal com instruções de instalação PWA para Safari no iPhone/iPad */}
+      {showIOSInstallModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ios-install-title"
+        >
+          <div className="w-full max-w-sm rounded-3xl apple-glass-elevated p-6 flex flex-col gap-3">
+            <h3 id="ios-install-title" className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB]">
+              Instalar AgroDoença no iPhone/iPad
+            </h3>
+            <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+              1. Toque no ícone <strong>Partilhar</strong> na barra do Safari.<br />
+              2. Deslize e toque em <strong>Adicionar ao ecrã principal</strong>.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowIOSInstallModal(false)}
+              className="mt-1 w-full py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-sm font-semibold"
+            >
+              Fechar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

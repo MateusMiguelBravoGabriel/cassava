@@ -1,0 +1,461 @@
+<!DOCTYPE html><html lang="pt"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgroDoença — Diagnóstico de Doenças em Milho e Mandioca</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1B7A3C',
+        'on-success': '#FFFFFF',
+        'success-container': '#D8F5DF',
+        'on-success-container': '#003916',
+        'warning': '#B25E00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFECD6',
+        'on-warning-container': '#4D2600',
+        'info': '#00639B',
+        'on-info': '#FFFFFF',
+        'info-container': '#D3E8FF',
+        'on-info-container': '#003355',
+        'light-primary': '#00602A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1B7A3C',
+        'light-on-primary-container': '#ABFFB7',
+        'light-secondary': '#456649',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4E9C5',
+        'light-on-secondary-container': '#2E4E33',
+        'light-tertiary': '#8E3247',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#AD4A5E',
+        'light-on-tertiary-container': '#FFE7E9',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F6FBF2',
+        'light-on-background': '#181D18',
+        'light-surface': '#F6FBF2',
+        'light-surface-dim': '#D7DBD3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F5EC',
+        'light-surface-container': '#EBEFE7',
+        'light-surface-container-high': '#E5EAE1',
+        'light-surface-container-highest': '#DFE4DB',
+        'light-on-surface': '#181D18',
+        'light-surface-variant': '#DAE6D7',
+        'light-on-surface-variant': '#3F493F',
+        'light-outline': '#6F7A6E',
+        'light-outline-variant': '#BECABC',
+        'light-inverse-surface': '#2D322C',
+        'light-inverse-on-surface': '#EDF2E9',
+        'light-inverse-primary': '#80DA91',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#80DA91',
+        'dark-on-primary': '#003916',
+        'dark-primary-container': '#1B7A3C',
+        'dark-on-primary-container': '#ABFFB7',
+        'dark-secondary': '#ABD0AD',
+        'dark-on-secondary': '#17371E',
+        'dark-secondary-container': '#2E4E33',
+        'dark-on-secondary-container': '#C4E9C5',
+        'dark-tertiary': '#FFB2BD',
+        'dark-on-tertiary': '#610E26',
+        'dark-tertiary-container': '#AD4A5E',
+        'dark-on-tertiary-container': '#FFE7E9',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101510',
+        'dark-on-background': '#DFE4DB',
+        'dark-surface': '#101510',
+        'dark-surface-dim': '#101510',
+        'dark-surface-bright': '#353B35',
+        'dark-surface-container-lowest': '#0A0F0B',
+        'dark-surface-container-low': '#181D18',
+        'dark-surface-container': '#1C211C',
+        'dark-surface-container-high': '#262B26',
+        'dark-surface-container-highest': '#313630',
+        'dark-on-surface': '#DFE4DB',
+        'dark-surface-variant': '#3F493F',
+        'dark-on-surface-variant': '#BECABC',
+        'dark-outline': '#899487',
+        'dark-outline-variant': '#3F493F',
+        'dark-inverse-surface': '#DFE4DB',
+        'dark-inverse-on-surface': '#2D322C',
+        'dark-inverse-primary': '#026D31',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '58px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-light-background text-light-on-background font-body antialiased selection:bg-light-primary selection:text-light-on-primary" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Soft Botanical Glassmorphism Backdrop -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
+    <div class="absolute -top-40 -left-24 w-96 h-96 rounded-full bg-light-secondary-container/65 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-info-container/60 blur-3xl"></div>
+    <div class="absolute bottom-0 left-1/4 w-96 h-96 rounded-full bg-success-container/55 blur-3xl"></div>
+  </div>
+
+  <!-- Floating Glass Navbar -->
+  <header class="sticky top-4 z-30 max-w-6xl mx-auto px-gutter-md">
+    <nav aria-label="Navegação principal" class="rounded-full bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 px-gutter-lg py-2.5 flex items-center justify-between gap-gutter-md">
+      <a href="#" class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">eco</span>
+        </div>
+        <span class="font-headline text-title-lg text-light-on-surface">AgroDoença</span>
+      </a>
+
+      <div class="hidden md:flex items-center gap-gutter-lg font-body text-body-md text-light-on-surface-variant">
+        <a href="#funcionalidades" class="hover:text-light-on-surface transition duration-state-change ease-state-change">Funcionalidades</a>
+        <a href="#como-funciona" class="hover:text-light-on-surface transition duration-state-change ease-state-change">Como funciona</a>
+        <a href="#culturas" class="hover:text-light-on-surface transition duration-state-change ease-state-change">Culturas</a>
+        <a href="#faq" class="hover:text-light-on-surface transition duration-state-change ease-state-change">FAQ</a>
+      </div>
+
+      <a href="../agrodoenca-dashboard/AgroDoencaDashboard.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-full bg-light-primary text-light-on-primary shadow-md shadow-light-primary/20 hover:bg-light-primary-container transition duration-state-change ease-state-change">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Abrir painel</span>
+        <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
+      </a>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-gutter-md md:px-page-margin">
+
+    <!-- Hero Section -->
+    <section class="py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+      <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+        <div class="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-1.5 rounded-full bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 font-label text-label-sm text-light-primary">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">verified</span>
+          <span>Milho &amp; Mandioca · IA, Clima e Satélite</span>
+        </div>
+
+        <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">
+          Identifique doenças na folha em segundos. Proteja a sua colheita antes que alastre.
+        </h1>
+
+        <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
+          Fotografe uma folha no campo para saber a doença provável, visualizar exatamente onde a IA detetou a lesão e cruzar o risco climático dos próximos 7 dias com imagens de satélite.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <a href="../agrodoenca-dashboard/AgroDoencaDashboard.html" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-full bg-light-primary text-light-on-primary shadow-lg shadow-light-primary/20 hover:bg-light-primary-container transition duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">photo_camera</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Fazer diagnóstico agora</span>
+          </a>
+          <a href="#como-funciona" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-full bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/50 text-light-on-surface hover:bg-light-surface-container-lowest transition duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Ver como funciona</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Glass Telemetry Preview -->
+      <div class="lg:col-span-5 relative">
+        <article class="p-gutter-lg rounded-xl bg-light-surface-container-lowest/80 backdrop-blur-md border border-light-outline-variant/40 shadow-xl shadow-light-primary/10 flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Exemplo de diagnóstico</span>
+            <span class="px-gutter-sm py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Vírus · 94,2%</span>
+          </header>
+
+          <div class="relative rounded-lg overflow-hidden border border-light-outline-variant/30">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDIL-en0LNe5FvmgQUDRk5rWj4IPJwteIbSNf2DQ3LfFrRiHFC-47Z80thDrMSM9qL3bIZtetq-LtmMDKqmopIu3FYE0SUt7Y1MCZV_0wZ3Vo5qL96bEj6TJzR2BGNqC5VpbLiJ5v3oGimAdf4rKCgpZ8HM8wh8zrz9Li-gg_j6HUVp_4S7gQBU4PR11vizsIofVpgh81q0XO-LShOhZ7yWrSO6hb0h52bHIy22GokA0vYF56xPTOH-OLtWfT0" alt="Folha de mandioca com mosaico clorótico" class="w-full h-56 object-cover block">
+            <div class="absolute top-1/4 left-1/3 w-28 h-28 rounded-full bg-light-error/55 blur-xl pointer-events-none"></div>
+            <div class="absolute bottom-3 left-3 px-gutter-sm py-1 rounded-full bg-light-surface-container-lowest/90 backdrop-blur-md font-label text-label-sm text-light-on-surface">
+              Mapa de calor sobre a lesão
+            </div>
+          </div>
+
+          <div>
+            <h2 class="font-headline text-title-lg text-light-on-surface">Mosaico da mandioca (CMD)</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-1">Confirme a presença de mosca-branca e isole plantas jovens afetadas.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/30">
+            <div class="p-gutter-sm rounded-md bg-warning-container/60 text-on-warning-container flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">partly_cloudy_day</span>
+              <span class="font-label text-label-sm">Risco clima: Médio</span>
+            </div>
+            <div class="p-gutter-sm rounded-md bg-info-container/60 text-on-info-container flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">satellite_alt</span>
+              <span class="font-label text-label-sm">NDVI: 0,74</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Bento Features Section -->
+    <section id="funcionalidades" class="py-12 md:py-16 flex flex-col gap-gutter-xl">
+      <div class="text-center max-w-2xl mx-auto">
+        <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
+          Da fotografia da folha à visão por satélite, num só painel.
+        </h2>
+        <p class="font-body text-body-lg text-light-on-surface-variant mt-3 text-pretty">
+          Pensado para decisões rápidas no terreno, sem menus complicados nem termos técnicos desnecessários.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-sm">
+          <div class="w-11 h-11 rounded-md bg-success-container text-on-success-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">document_scanner</span>
+          </div>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Diagnóstico com confiança</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Receba a doença mais provável, hipóteses alternativas e recomendações práticas para agir nas primeiras 48 horas.</p>
+        </article>
+
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-sm">
+          <div class="w-11 h-11 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">flare</span>
+          </div>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Mapa de calor explicável</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Veja diretamente sobre a sua foto as manchas que pesaram na decisão do modelo, evitando diagnósticos às cegas.</p>
+        </article>
+
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-sm">
+          <div class="w-11 h-11 rounded-md bg-info-container text-on-info-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">partly_cloudy_day</span>
+          </div>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Risco climático de 7 dias</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Cruzamos temperatura, humidade e chuva para alertar quando o risco de fungos, bacteriose ou mosca-branca sobe.</p>
+        </article>
+
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-sm">
+          <div class="w-11 h-11 rounded-md bg-success-container text-on-success-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">satellite_alt</span>
+          </div>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Satélite e vigor NDVI</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Marque a sua parcela no mapa e acompanhe o vigor vegetativo regional (NASA MODIS) para detetar zonas enfraquecidas.</p>
+        </article>
+
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-sm">
+          <div class="w-11 h-11 rounded-md bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">history</span>
+          </div>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Histórico por campanha</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Guarde todas as análises com data, cultura e confiança para acompanhar a evolução do talhão ao longo da época.</p>
+        </article>
+
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-sm">
+          <div class="w-11 h-11 rounded-md bg-info-container text-on-info-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">offline_bolt</span>
+          </div>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Pronto para operar offline</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Modelos otimizados em TFLite preparados para diagnóstico local no telemóvel, mesmo em zonas sem rede móvel.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3 Steps Workflow -->
+    <section id="como-funciona" class="py-12 md:py-16 flex flex-col gap-gutter-xl">
+      <div class="text-center max-w-xl mx-auto">
+        <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Três passos no terreno</h2>
+        <p class="font-body text-body-lg text-light-on-surface-variant mt-2">Sem instalações nem registos obrigatórios para testar.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-sm">
+          <span class="font-mono text-mono-md text-light-primary">Passo 1</span>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Escolha a cultura</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Selecione Milho ou Mandioca para ativar o modelo de visão e as regras climáticas específicas.</p>
+        </article>
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-sm">
+          <span class="font-mono text-mono-md text-light-primary">Passo 2</span>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Fotografe a folha</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Aproxime a câmara de uma única folha com boa luz natural para captar as lesões com nitidez.</p>
+        </article>
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-sm">
+          <span class="font-mono text-mono-md text-light-primary">Passo 3</span>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Atue com contexto</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Consulte o diagnóstico, o mapa de calor, as medidas imediatas e o risco meteorológico da sua zona.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Supported Crops & Diseases -->
+    <section id="culturas" class="py-12 md:py-16 flex flex-col gap-gutter-xl">
+      <div class="text-center max-w-2xl mx-auto">
+        <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Doenças reconhecidas</h2>
+        <p class="font-body text-body-lg text-light-on-surface-variant mt-2">Modelos treinados para as principais ameaças em milho e mandioca.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-md">
+          <header class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">grass</span>
+            <h3 class="font-headline text-headline-md text-light-on-surface">Milho</h3>
+          </header>
+          <ul class="flex flex-col gap-gutter-sm">
+            <li class="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/30 flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">Mancha cinzenta</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Fungo</span>
+            </li>
+            <li class="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/30 flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">Ferrugem comum</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Fungo</span>
+            </li>
+            <li class="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/30 flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">Queima do Norte (Northern)</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Fungo</span>
+            </li>
+            <li class="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/30 flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">Folha saudável</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Saudável</span>
+            </li>
+          </ul>
+        </article>
+
+        <article class="h-full p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-lg shadow-light-primary/5 flex flex-col gap-gutter-md">
+          <header class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">spa</span>
+            <h3 class="font-headline text-headline-md text-light-on-surface">Mandioca</h3>
+          </header>
+          <ul class="flex flex-col gap-gutter-sm">
+            <li class="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/30 flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">Bacteriose (CBB)</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Bactéria</span>
+            </li>
+            <li class="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/30 flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">Estriado castanho (CBSD)</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Vírus</span>
+            </li>
+            <li class="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/30 flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">Mosaico da mandioca (CMD)</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Vírus</span>
+            </li>
+            <li class="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/30 flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">Ácaro verde (CGM)</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Ácaro</span>
+            </li>
+            <li class="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/30 flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">Folha saudável</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Saudável</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="py-12 max-w-3xl mx-auto flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-center mb-4">Perguntas frequentes</h2>
+
+      <details class="p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-sm">
+        <summary class="cursor-pointer font-title text-title-md text-light-on-surface flex items-center justify-between">
+          <span>Quão fiável é o diagnóstico no campo?</span>
+          <span class="material-symbols-outlined text-light-primary" aria-hidden="true">expand_more</span>
+        </summary>
+        <p class="font-body text-body-md text-light-on-surface-variant mt-3">O diagnóstico é uma ferramenta de apoio rápido à decisão. A precisão melhora com fotos nítidas, de perto e com boa luz natural, e não substitui a confirmação presencial de um técnico agrário.</p>
+      </details>
+
+      <details class="p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-sm">
+        <summary class="cursor-pointer font-title text-title-md text-light-on-surface flex items-center justify-between">
+          <span>De onde vêm os dados de clima e satélite?</span>
+          <span class="material-symbols-outlined text-light-primary" aria-hidden="true">expand_more</span>
+        </summary>
+        <p class="font-body text-body-md text-light-on-surface-variant mt-3">Os dados meteorológicos são obtidos via Open-Meteo, as imagens de satélite via Esri e o índice NDVI via NASA GIBS (MODIS, resolução regional de ~250 m).</p>
+      </details>
+
+      <details class="p-gutter-lg rounded-xl bg-light-surface-container-lowest/75 backdrop-blur-md border border-light-outline-variant/40 shadow-sm">
+        <summary class="cursor-pointer font-title text-title-md text-light-on-surface flex items-center justify-between">
+          <span>Funciona sem ligação à internet?</span>
+          <span class="material-symbols-outlined text-light-primary" aria-hidden="true">expand_more</span>
+        </summary>
+        <p class="font-body text-body-md text-light-on-surface-variant mt-3">O painel web requer ligação para consultar clima e satélite. A versão mobile com modelos TFLite integrados permite diagnosticar folhas diretamente no terreno sem rede.</p>
+      </details>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="py-12">
+      <div class="p-gutter-xl rounded-xl bg-light-surface-container-lowest/80 backdrop-blur-md border border-light-outline-variant/40 shadow-xl shadow-light-primary/10 text-center flex flex-col items-center gap-gutter-md">
+        <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Pronto para inspecionar a sua lavoura?</h2>
+        <p class="font-body text-body-lg text-light-on-surface-variant max-w-xl">Abra o painel interativo e faça o seu primeiro diagnóstico por imagem em menos de um minuto.</p>
+        <a href="../agrodoenca-dashboard/AgroDoencaDashboard.html" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-full bg-light-primary text-light-on-primary shadow-lg shadow-light-primary/20 hover:bg-light-primary-container transition duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">document_scanner</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Abrir AgroDoença</span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-gutter-md py-8 text-center font-body text-label-sm text-light-on-surface-variant">
+    <p>AgroDoença · Apoio à decisão agronómica. Imagens © Esri, Maxar, Earthstar Geographics · NASA GIBS/MODIS · Clima: Open-Meteo</p>
+  </footer>
+
+
+
+</body></html>
