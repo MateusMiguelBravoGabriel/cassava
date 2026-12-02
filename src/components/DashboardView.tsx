@@ -12,6 +12,7 @@ import {
 import {ScreeningQuiz} from './ScreeningQuiz';
 import {SyncCard} from './SyncCard';
 import {EpidemiologyView} from './EpidemiologyView';
+import {consultarChatRag, guiasComplementares} from '../utils/ragEngine';
 import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
 import {getPapel, getToken, marcarSincronizados, syncPending} from '../utils/syncService';
 import type {TriagemResultado} from '../utils/screeningEngine';
@@ -521,16 +522,34 @@ export function DashboardView({
       role: 'user',
       body: trimmed,
     };
-    const matches = searchOfflineAgronomy(trimmed, crop);
+    // RAG: resposta composta com fontes a partir dos chunks de conhecimento especializado
+    const rag = consultarChatRag(trimmed, crop);
+    const matches = guiasComplementares(trimmed, crop);
     const botMsgs: ChatMessage[] =
-      matches.length > 0
-        ? matches.map((m, i) => ({
-            id: `b-${Date.now()}-${i}`,
-            role: 'bot',
-            title: `${m.titulo} (${m.culturas.join(', ')})`,
-            body: m.resposta,
-          }))
-        : [
+      rag !== null
+        ? [
+            {
+              id: `b-${Date.now()}`,
+              role: 'bot',
+              title: `${rag.titulo} — confiança ${rag.confianca}`,
+              body:
+                `${rag.corpo}\n\nFontes: ${rag.fontes.join('; ')}` +
+                (matches.length > 1
+                  ? `\n\nGuias locais relacionados: ${matches
+                      .slice(0, 3)
+                      .map((m) => m.titulo)
+                      .join(' · ')}`
+                  : ''),
+            },
+          ]
+        : matches.length > 0
+          ? matches.map((m, i) => ({
+              id: `b-${Date.now()}-${i}`,
+              role: 'bot',
+              title: `${m.titulo} (${m.culturas.join(', ')})`,
+              body: m.resposta,
+            }))
+          : [
             {
               id: `b-${Date.now()}`,
               role: 'bot',

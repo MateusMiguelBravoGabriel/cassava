@@ -44,14 +44,14 @@ export function normalizeText(text: string): string {
 }
 
 // Separa a pergunta em termos relevantes filtrando palavras curtas e stopwords
-function tokenizeRag(query: string): string[] {
+export function tokenizeRag(query: string): string[] {
   const norm = normalizeText(query);
   const matches = norm.match(/[a-z0-9]{2,}/g) || [];
   return matches.filter((t) => !STOPWORDS.has(t));
 }
 
 // Adiciona sinónimos agronômicos relacionados aos termos digitados pelo agricultor
-function expandSynonyms(tokens: string[]): string[] {
+export function expandSynonyms(tokens: string[]): string[] {
   const seen = new Set(tokens);
   const out = [...tokens];
   for (const tk of tokens) {
