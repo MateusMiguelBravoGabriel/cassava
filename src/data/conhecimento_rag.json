@@ -1,0 +1,527 @@
+[
+  {
+    "id": "doenca-cmd-1",
+    "culturas": [
+      "mandioca"
+    ],
+    "topicos": [
+      "cmd",
+      "mosaico",
+      "mosaico-africano"
+    ],
+    "titulo": "Mosaico Africano da Mandioca (CMD) — sintomas e identificação",
+    "texto": "O Mosaico Africano da Mandioca é causado por vírus do género Begomovirus (ACMV e EACMV). Os sintomas típicos são mosaico clorótico alternando áreas verdes claras e amarelas nas folhas, deformação e estreitamento dos lóbulos foliares, amarelecimento e redução do tamanho da folha. Plantas infetadas ficam raquíticas e produzem poucas raízes. Em infetações severas (EACMV-UG) as folhas podem queimar e cair. Confundir com deficiência nutricional é comum: no CMD o padrão é irregular, em mosaico, e afeta folhas jovens de forma desigual.",
+    "palavras_chave": [
+      "cmd",
+      "mosaico",
+      "mosaico africano",
+      "folha amarela",
+      "deformacao foliar",
+      "begomovirus",
+      "acmv",
+      "eacmv",
+      "virus"
+    ],
+    "origem": "IITA — Manuais de diagnóstico fitossanitário"
+  },
+  {
+    "id": "doenca-cmd-2",
+    "culturas": [
+      "mandioca"
+    ],
+    "topicos": [
+      "cmd",
+      "mosaico",
+      "vetor",
+      "transmissao"
+    ],
+    "titulo": "CMD — transmissão pela mosca-branca e pelas manivas",
+    "texto": "O CMD transmite-se por duas vias: (1) material de propagação infetado — manivas colhidas de plantas doentes são a principal forma de dispersão a longa distância; (2) a mosca-branca Bemisia tabaci, que adquire o vírus ao alimentar-se de plantas infetadas e transmite-o em minutos a novas plantas. A pressão da mosca-branca aumenta nas épocas secas e em lavouras mal cuidadas. Por isso, mesmo manivas aparentemente sadias de campos com mosca-branca abundante e CMD presente têm alto risco de infetação.",
+    "palavras_chave": [
+      "cmd",
+      "mosca branca",
+      "bemisia tabaci",
+      "vetor",
+      "transmissao",
+      "maniva",
+      "maniva infetada",
+      "propagacao"
+    ],
+    "origem": "IITA — Fitossanidade da mandioca"
+  },
+  {
+    "id": "doenca-cmd-3",
+    "culturas": [
+      "mandioca"
+    ],
+    "topicos": [
+      "cmd",
+      "manejo",
+      "controle"
+    ],
+    "titulo": "CMD — manejo integrado: manivas sadias, variedades resistentes e roguing",
+    "texto": "O manejo do CMD combina: (1) usar manivas-semente de campos certificados ou de plantas com mais de 8 meses sem sintomas; (2) plantar variedades resistentes recomendadas para a região; (3) roguing — arranque e destruição de plantas infetadas, antes da primeira seca, percorrendo o campo a cada 2–4 semanas nas primeiras fases; (4) controlar a mosca-branca quando a pressão for alta; (5) isolar novos plantios de campos velhos infetados. Nunca selecionar manivas de plantas com sintomas, mesmo leves: o vírus está na planta toda.",
+    "palavras_chave": [
+      "cmd",
+      "manejo",
+      "roguing",
+      "arranque",
+      "variedade resistente",
+      "maniva sadia",
+      "controle",
+      "mosca branca",
+      "semente certificada"
+    ],
+    "origem": "IITA / FAO — Manejo de doenças da mandioca"
+  },
+  {
+    "id": "doenca-cbb-1",
+    "culturas": [
+      "mandioca"
+    ],
+    "topicos": [
+      "cbb",
+      "bacteriose",
+      "sintomas"
+    ],
+    "titulo": "Bacteriose da Mandioca (CBB) — sintomas e identificação",
+    "texto": "A bacteriose da mandioca (CBB), causada por Xanthomonas phaseoli pv. manihotis, começa com manchas angulares aquosas nas folhas que escurecem e necrosam ao longo das nervuras. Com a progressão aparecem: murcha e morte dos ponteiros, exsudação de goma amarelada no caule, cancro nos ramos e morte regressiva da planta. Cortar o caule pode revelar escurecimento dos vasos. Favorecida por chuva com vento, alta humidade e temperaturas quentes. É uma das doenças mais destrutivas da mandioca em África.",
+    "palavras_chave": [
+      "cbb",
+      "bacteriose",
+      "xanthomonas",
+      "mancha angular",
+      "goma",
+      "exsudacao",
+      "murcha",
+      "ponteiro",
+      "morte regressiva",
+      "bacteria"
+    ],
+    "origem": "IITA — Manuais de diagnóstico fitossanitário"
+  },
+  {
+    "id": "doenca-cbb-2",
+    "culturas": [
+      "mandioca"
+    ],
+    "topicos": [
+      "cbb",
+      "bacteriose",
+      "manejo",
+      "controle"
+    ],
+    "titulo": "CBB — manejo: manivas sadias, desinfestação de facões e podas",
+    "texto": "Controle da bacteriose: (1) plantar apenas manivas de áreas livres da doença; (2) desinfetar facões e ferramentas com solução de água sanitária diluída (1:5) ou hipoclorito entre talhões e entre plantas doentes; (3) podar e queimar ou enterrar longe da lavoura os ramos com exsudação e ponteiros murchos; (4) evitar circular no talhão e fazer capinas quando as plantas estiverem molhadas de chuva ou orvalho; (5) rotação de culturas por pelo menos uma estação; (6) ao detetar plantas muito infetadas, arranque e destruição. Não existe curativo químico eficaz depois de a bactéria entrar.",
+    "palavras_chave": [
+      "cbb",
+      "bacteriose",
+      "manejo",
+      "desinfestacao",
+      "facao",
+      "ferramenta",
+      "poda",
+      "rotacao",
+      "agua sanitaria",
+      "controle"
+    ],
+    "origem": "IITA / FAO — Manejo de doenças da mandioca"
+  },
+  {
+    "id": "doenca-cbsd-1",
+    "culturas": [
+      "mandioca"
+    ],
+    "topicos": [
+      "cbsd",
+      "estriado",
+      "sintomas"
+    ],
+    "titulo": "Estriado Castanho da Mandioca (CBSD) — sintomas",
+    "texto": "O CBSD (Cassava Brown Streak Virus) manifesta-se com padrão amarelo-vestigial nas folhas secundárias, estrias castanho-necróticas no caule e nos ramos jovens e, o mais grave, podridão seca castanha dentro das raízes de reserva, que pode destruir a colheita sem sintomas foliares evidentes. As raízes infetadas têm faixas castanhas na polpa e ficam impróprias para consumo. Disseminado pela mosca-branca Bemisia tabaci e por manivas infetadas. Em regiões com CBSD, o diagnóstico só pelas folhas falha: deve-se cortar raízes suspeitas.",
+    "palavras_chave": [
+      "cbsd",
+      "estriado castanho",
+      "podridao seca",
+      "raiz",
+      "polpa castanha",
+      "estrias no caule",
+      "virus",
+      "bemisia"
+    ],
+    "origem": "IITA — Fitossanidade da mandioca"
+  },
+  {
+    "id": "doenca-cgm-1",
+    "culturas": [
+      "mandioca"
+    ],
+    "topicos": [
+      "cgm",
+      "acaro verde",
+      "praga"
+    ],
+    "titulo": "Ácaro verde da mandioca (CGM) — sintomas e controle",
+    "texto": "O ácaro verde (Mononychellus tanajoa) ataca folhas jovens do ponteiro, causando pontuações cloróticas (aspecto de pergaminho ou veludo no verso), folhas pequenas, deformadas e com ponteiro em 'cauda de rato'. Perdas chegam a 30–50% em ataques severos na estação seca. Controle: soltar o inimigo natural Typhlodromalus aripo (controle biológico comprovado em África), evitar estresse hídrico, manter diversidade vegetal nos talhões e, apenas em casos extremos, usar acaricidas seletivos. O MIP com controle biológico é a estratégia recomendada pelo IITA.",
+    "palavras_chave": [
+      "cgm",
+      "acaro verde",
+      "mononychellus",
+      "praga",
+      "folha jovem",
+      "deformacao",
+      "veludo",
+      "controle biologico",
+      "typhlodromalus"
+    ],
+    "origem": "IITA — Manejo integrado de pragas (MIP)"
+  },
+  {
+    "id": "doenca-msv-1",
+    "culturas": [
+      "milho"
+    ],
+    "topicos": [
+      "msv",
+      "estria",
+      "sintomas"
+    ],
+    "titulo": "Estria do Milho (MSV) — sintomas e identificação",
+    "texto": "A estria do milho (Maize streak virus) causa estrias cloróticas amarelas finas, contínuas e paralelas às nervuras, começando nas folhas mais jovens; em ataques cedo a planta fica amarela, baixa e espigas pequenas ou vazias. O vetor é a cigarrinha Cicadulina mbila, que transmite o vírus de forma persistente. Não há curativo: a prevenção é a estratégia. Confundir com deficiência de zinco é comum — a deficiência dá estrias mais largas e uniformes a partir das folhas de baixo, enquanto o MSV começa nas folhas novas com estrias que se juntam em bandos irregulares.",
+    "palavras_chave": [
+      "msv",
+      "estria",
+      "maize streak",
+      "cigarrinha",
+      "cicadulina",
+      "estrias amarelas",
+      "virus",
+      "folha nova"
+    ],
+    "origem": "CIMMYT / IITA — Doenças do milho"
+  },
+  {
+    "id": "doenca-msv-2",
+    "culturas": [
+      "milho"
+    ],
+    "topicos": [
+      "msv",
+      "estria",
+      "manejo"
+    ],
+    "titulo": "MSV — manejo: variedades resistentes e controle da cigarrinha",
+    "texto": "Controle da estria do milho: (1) usar variedades resistentes ao MSV, disponíveis nos programas nacionais; (2) plantar no início da estação chuvosa, evitando cultivos tardios que coincidem com picos de cigarrinha; (3) eliminar plantas voluntárias e hospedeiras selvagens (gramíneas) perto do campo antes do plantio; (4) arranque de plantas infetadas precoces para reduzir fontes de vírus; (5) em zonas de alta pressão, tratamento de sementes inseticida reduz a transmissão inicial. Variedades resistentes são o pilar do manejo — o controle químico da cigarrinha sozinho não é viável para o pequeno produtor.",
+    "palavras_chave": [
+      "msv",
+      "estria",
+      "manejo",
+      "variedade resistente",
+      "cigarrinha",
+      "plantio cedo",
+      "controle",
+      "semente tratada"
+    ],
+    "origem": "CIMMYT — Manejo de doenças do milho"
+  },
+  {
+    "id": "doenca-nclb-1",
+    "culturas": [
+      "milho"
+    ],
+    "topicos": [
+      "nclb",
+      "queima-norte",
+      "helmintosporiose",
+      "sintomas"
+    ],
+    "titulo": "Queima do Norte do Milho (NCLB / Helmintosporiose) — sintomas",
+    "texto": "A queima do norte (Exserohilum turcicum, antes Helminthosporium turcicum) produz lesões alongadas, fusiformes, cinzento-castanhas com centro claro e borda escura, de 2 a 15 cm, espalhadas pelas folhas sem respeitar as nervuras. Em ataques severos as lesões se juntam, as folhas queimam como se tivessem sido queimadas pelo fogo e a planta perde área fotossintética antes do enchimento de grãos. Favorecido por temperaturas amenas (18–27 °C), orvalho prolongado e chuvas leves frequentes. Dissemina-se por esporos levados pelo vento a partir de restos de cultura infetados.",
+    "palavras_chave": [
+      "nclb",
+      "queima norte",
+      "helmintosporiose",
+      "exserohilum",
+      "helminthosporium",
+      "mancha alongada",
+      "lesao fusiforme",
+      "folha queimada",
+      "fungo"
+    ],
+    "origem": "CIMMYT — Doenças fúngicas do milho"
+  },
+  {
+    "id": "doenca-nclb-2",
+    "culturas": [
+      "milho"
+    ],
+    "topicos": [
+      "nclb",
+      "queima-norte",
+      "manejo"
+    ],
+    "titulo": "Queima do Norte — manejo: variedades resistentes, rotação e fungicidas",
+    "texto": "Manejo da helmintosporiose: (1) variedades resistentes são a medida mais económica; (2) rotação com culturas não hospedeiras (feijão, soja, mandioca) e enterdamento ou remoção dos restos de cultura para eliminar o inóculo; (3) evitar plantios sucessivos de milho na mesma parcela; (4) quando o valor da produção justifica, fungicidas triazóis ou estrobilurinas aplicados no aparecimento das primeiras lesões e repetidos conforme a pressão — o momento crítico a proteger é antes e durante o florescimento e enchimento de grãos; (5) adubação equilibrada, pois plantas bem nutridas toleram melhor a doença.",
+    "palavras_chave": [
+      "nclb",
+      "queima norte",
+      "manejo",
+      "rotacao",
+      "fungicida",
+      "triazol",
+      "estrobilurina",
+      "restos de cultura",
+      "controle"
+    ],
+    "origem": "CIMMYT — Manejo de doenças do milho"
+  },
+  {
+    "id": "doenca-cercosporiose-1",
+    "culturas": [
+      "milho"
+    ],
+    "topicos": [
+      "cercosporiose",
+      "mancha cinzenta",
+      "sintomas"
+    ],
+    "titulo": "Mancha cinzenta do milho (cercosporiose) — sintomas",
+    "texto": "A mancha cinzenta (Cercospora zeae-maydis) causa lesões retangulares, castanho-acinzentadas, limitadas pelas nervuras — o aspecto de retângulo é característico. Começa nas folhas inferiores e sobe com a chuva. Em condições de humidade alta e temperaturas de 22–30 °C, a doença avança rápido e pode desfolhar a planta antes da maturação, reduzindo drasticamente o rendimento. Os conídios dispersam por salpicos de chuva e vento a partir de restos de cultura na superfície do solo.",
+    "palavras_chave": [
+      "cercosporiose",
+      "mancha cinzenta",
+      "cercospora",
+      "lesao retangular",
+      "nervuras",
+      "mancha foliar",
+      "fungo"
+    ],
+    "origem": "CIMMYT — Doenças fúngicas do milho"
+  },
+  {
+    "id": "doenca-ferrugem-1",
+    "culturas": [
+      "milho"
+    ],
+    "topicos": [
+      "ferrugem",
+      "sintomas"
+    ],
+    "titulo": "Ferrugem comum do milho — sintomas",
+    "texto": "A ferrugem comum (Puccinia sorghi) aparece como pústulas circulares ou ovais, castanhas e em pó, espalhadas nas duas faces das folhas — ao raspar com o dedo solta esporo castanho. Distingue-se da mancha foliar porque as pústulas são pontuais, elevadas e espalhadas ao acaso, diferente das lesões alongadas entre nervuras das manchas foliares. Favorecida por temperaturas amenas (16–23 °C) e humidade alta. Ataques severos em fases jovens reduzem o rendimento; em fases tardias o dano é menor. Controle: variedades resistentes, destruir restos e, se necessário, fungicidas quando a ferrugem atinge a folha da espiga antes do grão leitoso.",
+    "palavras_chave": [
+      "ferrugem",
+      "ferrugem comum",
+      "puccinia",
+      "pustula",
+      "esporo castanho",
+      "fungo",
+      "mancha"
+    ],
+    "origem": "CIMMYT — Doenças fúngicas do milho"
+  },
+  {
+    "id": "severidade-iita-1",
+    "culturas": [
+      "mandioca",
+      "milho"
+    ],
+    "topicos": [
+      "severidade",
+      "iita",
+      "escala"
+    ],
+    "titulo": "Escala de severidade 1–5 do IITA — como avaliar no campo",
+    "texto": "A escala do IITA para avaliar severidade de doenças da mandioca e do milho: 1 — sem sintomas visíveis (imune ou escapes); 2 — sintomas ligeiros em poucas folhas (resistente); 3 — sintomas moderados, sem dano à produção (moderadamente resistente); 4 — sintomas generalizados, planta afetada (suscetível); 5 — sintomas severos, desfolha, murcha ou morte, grandes perdas (muito suscetível). Avaliar por planta e depois tirar a média da parcela. Registos consistentes com esta escala permitem comparar talhões, safras e variedades, e alimentam o painel epidemiológico do sistema.",
+    "palavras_chave": [
+      "severidade",
+      "escala",
+      "iita",
+      "1 a 5",
+      "avaliacao",
+      "monitoramento",
+      "grau de infestacao"
+    ],
+    "origem": "IITA — Escalas de avaliação fitossanitária"
+  },
+  {
+    "id": "manejo-vetores-1",
+    "culturas": [
+      "mandioca",
+      "milho"
+    ],
+    "topicos": [
+      "vetor",
+      "mosca branca",
+      "cigarrinha",
+      "mip"
+    ],
+    "titulo": "Controle de vetores (mosca-branca e cigarrinha) no manejo de vírus",
+    "texto": "As doenças virais da mandioca e do milho (CMD, CBSD, MSV) não têm curativo químico — o controle do vetor é parte essencial do manejo. Estratégias: (1) plantios sincronizados e cedo, que escapam dos picos de vetor; (2) eliminação de plantas voluntárias e hospedeiras selvagens entre safras; (3) roguing de plantas infetadas que são fontes de vírus; (4) uso de variedades resistentes; (5) inseticidas só quando a pressão é alta e em MIP, pois abusam do ambiente e selecionam resistência; (6) barreiras vivas e refúgios de inimigos naturais. O controle biológico da mosca-branca e da cigarrinha com parasitoides e predadores nativos é recomendado pelo IITA.",
+    "palavras_chave": [
+      "vetor",
+      "mosca branca",
+      "cigarrinha",
+      "mip",
+      "manejo integrado",
+      "controle biologico",
+      "inseticida",
+      "virus",
+      "transmissao"
+    ],
+    "origem": "IITA — Manejo integrado de pragas e doenças"
+  },
+  {
+    "id": "manejo-semente-1",
+    "culturas": [
+      "mandioca"
+    ],
+    "topicos": [
+      "maniva",
+      "semente",
+      "saneamento"
+    ],
+    "titulo": "Saneamento de manivas-semente — prevenção da maioria das doenças",
+    "texto": "A maioria das doenças da mandioca (CMD, CBSD, CBB) é transmitida pelas manivas. Regras de saneamento: (1) colher manivas apenas de plantas saudáveis com 8–12 meses, do meio do caule; (2) escolher áreas com baixa pressão de doença e mosca-branca; (3) cortar em estacas de 20–25 cm com 5–7 gemas, sem feridas; (4) tratar as estacas em água morna (52 °C por 20 minutos) ou fungicida/inseticida quando disponível; (5) armazenar à sombra por pouco tempo, protegidas da desidratação; (6) nunca misturar manivas de campos com sintomas. Campo de produção de semente certificada é o investimento mais rentável para a comunidade.",
+    "palavras_chave": [
+      "maniva",
+      "semente",
+      "estaca",
+      "saneamento",
+      "prevencao",
+      "tratamento",
+      "certificada",
+      "propagacao"
+    ],
+    "origem": "IITA / FAO — Produção de semente de mandioca"
+  },
+  {
+    "id": "manejo-solo-1",
+    "culturas": [
+      "mandioca",
+      "milho"
+    ],
+    "topicos": [
+      "solo",
+      "fertilidade",
+      "nutricao"
+    ],
+    "titulo": "Nutrição equilibrada reduz doenças e aumenta tolerância",
+    "texto": "Plantas bem nutridas toleram melhor doenças e pragas. No milho, deficiência de azoto deixa folhas amarelas em forma de V a partir da base (confundível com vírus), falta de zinco dá estrias claras nas folhas novas (confundível com MSV) e falta de potássio causa queimadura nas margens. Na mandioca, excesso de azoto aumenta a brotação e a atratividade para mosca-branca e ácaros — adubar sem excesso. Análise de solo antes do plantio, calagem quando pH abaixo de 5,5 e adubação equilibrada NPK conforme a análise são a base do manejo preventivo. Restos de cultura incorporados melhoram a matéria orgânica e a vida do solo.",
+    "palavras_chave": [
+      "solo",
+      "fertilidade",
+      "adubacao",
+      "npk",
+      "nitrogenio",
+      "zinco",
+      "potassio",
+      "calagem",
+      "ph",
+      "nutricao",
+      "deficiencia"
+    ],
+    "origem": "FAO / Boas práticas agrícolas"
+  },
+  {
+    "id": "manejo-campo-1",
+    "culturas": [
+      "mandioca",
+      "milho"
+    ],
+    "topicos": [
+      "campo",
+      "rotacao",
+      "higiene"
+    ],
+    "titulo": "Higiene do campo e rotação — medidas baratas de grande impacto",
+    "texto": "Medidas de higiene fitossanitária de baixo custo: (1) rotação com culturas de famílias diferentes quebra o ciclo de fungos e bactérias do solo; (2) enterdamento ou queima dos restos de cultura infetados elimina inóculo para a próxima safra; (3) desinfestação de ferramentas (facões, enxadas) entre talhões; (4) evitar trabalhar no campo com plantas molhadas — a água é a autoestrada de bactérias e esporos; (5) remover e destruir plantas doentes avistadas nas visitas regulares; (6) controlar ervas daninhas que abrigam vetores. Estas práticas combinadas reduzem significativamente a pressão de doenças sem custo de insumos.",
+    "palavras_chave": [
+      "higiene",
+      "rotacao",
+      "restos de cultura",
+      "ferramenta",
+      "ervas daninhas",
+      "prevencao",
+      "campo",
+      "manejo"
+    ],
+    "origem": "FAO — Boas práticas fitossanitárias"
+  },
+  {
+    "id": "angola-contexto-1",
+    "culturas": [
+      "mandioca",
+      "milho"
+    ],
+    "topicos": [
+      "angola",
+      "epidemiologia",
+      "regiao"
+    ],
+    "titulo": "Situação fitossanitária em Angola — CMD, CBSD, bacteriose e estria",
+    "texto": "Em Angola, o mosaico africano da mandioca (CMD) é a doença mais limitante da cultura, com perdas históricas superiores a 50% em regiões do norte e centro; o CBSD está presente e em expansão. A bacteriose (CBB) ocorre em todas as zonas produtoras, agravada por chuvas com vento. No milho, a estria (MSV) e as manchas foliares (helmintosporiose, cercosporiose) reduzem rendimentos, sobretudo em plantios tardios. A vigilância com registo georreferenciado (como faz este sistema) apoia extensão agrícola, alerta precoce e distribuição de variedades resistentes adaptadas às províncias.",
+    "palavras_chave": [
+      "angola",
+      "situacao",
+      "regiao",
+      "epidemiologia",
+      "malanje",
+      "provincias",
+      "extensao",
+      "alerta",
+      "cmd angola"
+    ],
+    "origem": "INEA / IITA Angola — Programas fitossanitários"
+  },
+  {
+    "id": "doenca-diagnostico-diferencial-1",
+    "culturas": [
+      "mandioca",
+      "milho"
+    ],
+    "topicos": [
+      "diagnostico",
+      "diferencial",
+      "confusao"
+    ],
+    "titulo": "Diagnóstico diferencial — não confundir doenças com deficiências",
+    "texto": "Erros comuns de diagnóstico no campo: (1) CMD confundido com deficiência de ferro ou azoto — a deficiência é uniforme na folha e começa nas folhas velhas; o CMD é em mosaico irregular e afeta folhas novas de forma desigual; (2) MSV confundido com deficiência de zinco — a carência de zinco dá faixas claras largas e simétricas; o MSV dá estrias finas irregulares nas folhas novas; (3) lesões de queima do norte confundidas com queimadura química ou seca — a lesão de doença tem borda escura e centro cinzento com pontuações negras (esporos) visíveis com lupa; (4) murcha de CBB confundida com seca de solo — a CBB mostra exsudação gomosa e escurecimento vascular. Quando a dúvida persistir, usar a triagem por questionário do sistema e fotografar folha nova e velha.",
+    "palavras_chave": [
+      "diagnostico",
+      "diferencial",
+      "confusao",
+      "deficiencia",
+      "identificar",
+      "sintoma parecido",
+      "erro"
+    ],
+    "origem": "IITA — Guias de diagnóstico de campo"
+  },
+  {
+    "id": "doenca-quimico-1",
+    "culturas": [
+      "mandioca",
+      "milho"
+    ],
+    "topicos": [
+      "fungicida",
+      "inseticida",
+      "uso seguro"
+    ],
+    "titulo": "Uso seguro e racional de agroquímicos",
+    "texto": "Regras para uso de agroquímicos: (1) só aplicar depois de diagnóstico correto — fungicidas não curam viroses nem bacterioses; (2) escolher produtos registados e seguir a dose e o intervalo de segurança na etiqueta; (3) usar EPI (máscara, luvas, roupa de manga comprida) e nunca misturar com as mãos; (4) aplicar em dia sem vento e sem chuva prevista; (5) alternar grupos químicos (triazóis com estrobilurinas, por exemplo) para evitar resistência; (6) respeitar o intervalo entre última aplicação e colheita; (7) guardar produtos longe de alimentos e enterrar embalagens vazias ou devolvê-las nos pontos de recolha. Priorizar sempre o manejo cultural e biológico.",
+    "palavras_chave": [
+      "fungicida",
+      "inseticida",
+      "agroquimico",
+      "seguranca",
+      "epi",
+      "dose",
+      "resistencia",
+      "uso seguro",
+      "aplicacao"
+    ],
+    "origem": "FAO — Código de conduta de agroquímicos"
+  }
+]

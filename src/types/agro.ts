@@ -84,8 +84,11 @@ export interface HistoryRecord {
   timestamp?: string;
   talhao?: string;
   coords?: {lat: number; lon: number};
+  provincia?: string;
   origem: string;
   isUncertain?: boolean;
   thumbnail?: string;
   chatQuery?: string;
+  severidade?: number;
+  synced?: boolean;
 }

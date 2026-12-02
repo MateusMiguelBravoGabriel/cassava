@@ -65,7 +65,7 @@ SYNONYM_GROUPS = [
 # Banco de Dados SQLite (Embutido — zero configuração externa)
 # ---------------------------------------------------------------------------
 def init_db() -> None:
-    """Cria a tabela de histórico local no SQLite na inicialização do servidor."""
+    """Cria as tabelas de histórico, utilizadores e sincronização no SQLite."""
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
             """
@@ -80,6 +80,36 @@ def init_db() -> None:
                 origem TEXT DEFAULT 'onnx-local',
                 notas TEXT DEFAULT '',
                 criado_em TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                senha_hash TEXT NOT NULL,
+                papel TEXT NOT NULL DEFAULT 'agricultor',
+                criado_em TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS diagnosticos_sync (
+                id TEXT PRIMARY KEY,
+                user_id INTEGER REFERENCES users(id),
+                criado_em TEXT NOT NULL,
+                cultura TEXT NOT NULL,
+                doenca TEXT NOT NULL,
+                confianca REAL,
+                severidade INTEGER,
+                latitude REAL,
+                longitude REAL,
+                provincia TEXT,
+                municipio TEXT,
+                origem TEXT
             )
             """
         )
@@ -767,6 +797,267 @@ def calcular_clima_risco_get(
         chuva_mm=chuva_mm,
     )
     return _resolver_clima_risco(payload)
+
+
+# ---------------------------------------------------------------------------
+# Autenticação JWT e Sincronização Central (Fase 3 do plano de desenvolvimento)
+# ---------------------------------------------------------------------------
+import hashlib
+import hmac
+import secrets
+from datetime import timedelta
+
+import jwt
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+SECRET_KEY = os.environ.get("AGRODOENCA_SECRET_KEY", "trocar-em-producao-chave-secreta-forte")
+ALGORITMO_JWT = "HS256"
+EXPIRACAO_TOKEN_MINUTOS = int(os.environ.get("AGRODOENCA_TOKEN_MIN", "1440"))
+ITERACOES_PBKDF2 = 260_000
+
+bearer_esquema = HTTPBearer(auto_error=False)
+
+
+def hash_senha(password: str) -> str:
+    """Hash de palavra-passe com PBKDF2 (sem dependências nativas)."""
+    sal = secrets.token_hex(16)
+    derivada = hashlib.pbkdf2_hmac("sha256", password.encode(), sal.encode(), ITERACOES_PBKDF2)
+    return f"pbkdf2_sha256${ITERACOES_PBKDF2}${sal}${derivada.hex()}"
+
+
+def verificar_senha(password: str, armazenada: str) -> bool:
+    try:
+        _, iteracoes, sal, hex_hash = armazenada.split("$")
+        derivada = hashlib.pbkdf2_hmac("sha256", password.encode(), sal.encode(), int(iteracoes))
+        return hmac.compare_digest(derivada.hex(), hex_hash)
+    except (ValueError, TypeError):
+        return False
+
+
+def criar_token(user_id: int, email: str, papel: str) -> str:
+    payload = {
+        "sub": str(user_id),
+        "email": email,
+        "papel": papel,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=EXPIRACAO_TOKEN_MINUTOS),
+    }
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITMO_JWT)
+
+
+def utilizador_atual(
+    credenciais: Optional[HTTPAuthorizationCredentials] = Depends(bearer_esquema),
+) -> Dict[str, Any]:
+    """Dependência FastAPI: valida o token Bearer e devolve os dados do utilizador."""
+    if credenciais is None:
+        raise HTTPException(status_code=401, detail="Autenticação obrigatória.")
+    try:
+        payload = jwt.decode(credenciais.credentials, SECRET_KEY, algorithms=[ALGORITMO_JWT])
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Token inválido ou expirado.")
+    return {"id": int(payload.get("sub", "0")), "email": payload.get("email"), "papel": payload.get("papel")}
+
+
+class RegistoUser(BaseModel):
+    nome: str = Field(min_length=2, max_length=200)
+    email: str = Field(min_length=5, max_length=200)
+    password: str = Field(min_length=8, max_length=128)
+    papel: str = "agricultor"
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+class SyncRegistoIn(BaseModel):
+    id: str
+    data: str
+    cultura: str
+    doenca: str
+    confianca: Optional[float] = None
+    severidade: Optional[int] = Field(default=None, ge=1, le=5)
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    provincia: Optional[str] = None
+    municipio: Optional[str] = None
+    origem: Optional[str] = None
+
+
+class SyncIn(BaseModel):
+    registos: List[SyncRegistoIn]
+
+
+@app.post("/api/auth/register")
+def registar_user(dados: RegistoUser) -> Dict[str, Any]:
+    """Cria conta de agricultor/extensionista/administrador com palavra-passe hashed (PBKDF2)."""
+    if dados.papel not in {"agricultor", "extensionista", "administrador"}:
+        raise HTTPException(status_code=422, detail="Papel inválido.")
+    with get_db() as conn:
+        existente = conn.execute("SELECT id FROM users WHERE email = ?", (dados.email.lower(),)).fetchone()
+        if existente:
+            raise HTTPException(status_code=409, detail="Já existe conta com este email.")
+        cur = conn.execute(
+            "INSERT INTO users (nome, email, senha_hash, papel, criado_em) VALUES (?, ?, ?, ?, ?)",
+            (
+                dados.nome,
+                dados.email.lower(),
+                hash_senha(dados.password),
+                dados.papel,
+                datetime.now(timezone.utc).isoformat(),
+            ),
+        )
+        conn.commit()
+        user_id = cur.lastrowid
+    token = criar_token(user_id, dados.email.lower(), dados.papel)
+    return {"access_token": token, "token_type": "bearer", "nome": dados.nome, "papel": dados.papel}
+
+
+@app.post("/api/auth/login")
+def login_user(dados: LoginIn) -> Dict[str, Any]:
+    """Autentica por email/palavra-passe e devolve um token JWT."""
+    with get_db() as conn:
+        user = conn.execute("SELECT * FROM users WHERE email = ?", (dados.email.lower(),)).fetchone()
+    if not user or not verificar_senha(dados.password, user["senha_hash"]):
+        raise HTTPException(status_code=401, detail="Email ou palavra-passe incorretos.")
+    token = criar_token(user["id"], user["email"], user["papel"])
+    return {"access_token": token, "token_type": "bearer", "nome": user["nome"], "papel": user["papel"]}
+
+
+@app.get("/api/auth/me")
+def me(user: Dict[str, Any] = Depends(utilizador_atual)) -> Dict[str, Any]:
+    """Devolve o perfil do utilizador autenticado."""
+    with get_db() as conn:
+        row = conn.execute("SELECT id, nome, email, papel FROM users WHERE id = ?", (user["id"],)).fetchone()
+    if not row:
+        raise HTTPException(status_code=401, detail="Utilizador inexistente.")
+    return dict(row)
+
+
+@app.post("/api/diagnostics/sync")
+def sync_diagnosticos(payload: SyncIn) -> Dict[str, Any]:
+    """Receção em lote (batch) de diagnósticos recolhidos offline no frontend.
+
+    O id é o UUID gerado no dispositivo, tornando a operação idempotente:
+    reenvios do background sync não criam duplicados.
+    """
+    ids_ok: List[str] = []
+    duplicados: List[str] = []
+    with get_db() as conn:
+        for r in payload.registos:
+            if conn.execute("SELECT 1 FROM diagnosticos_sync WHERE id = ?", (r.id,)).fetchone():
+                duplicados.append(r.id)
+                continue
+            conn.execute(
+                """
+                INSERT INTO diagnosticos_sync (
+                    id, user_id, criado_em, cultura, doenca, confianca, severidade,
+                    latitude, longitude, provincia, municipio, origem
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    r.id,
+                    None,
+                    r.data,
+                    r.cultura,
+                    r.doenca,
+                    r.confianca,
+                    r.severidade,
+                    r.latitude,
+                    r.longitude,
+                    r.provincia,
+                    r.municipio,
+                    r.origem,
+                ),
+            )
+            ids_ok.append(r.id)
+        conn.commit()
+    return {"ok": True, "ids_sincronizados": ids_ok, "duplicados": duplicados}
+
+
+@app.get("/api/diagnostics/stats")
+def stats_diagnosticos(
+    provincia: Optional[str] = Query(default=None),
+    cultura: Optional[str] = Query(default=None),
+) -> Dict[str, Any]:
+    """Agregação por província, município, cultura e doença + evolução mensal (base do dashboard Fase 4)."""
+    sql = "SELECT * FROM diagnosticos_sync WHERE 1=1"
+    params: List[Any] = []
+    if provincia:
+        sql += " AND LOWER(provincia) = LOWER(?)"
+        params.append(provincia)
+    if cultura:
+        sql += " AND LOWER(cultura) = LOWER(?)"
+        params.append(cultura)
+
+    with get_db() as conn:
+        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+    total = len(rows)
+
+    def contar(chave: str) -> Dict[str, int]:
+        contagem: Dict[str, int] = {}
+        for r in rows:
+            valor = str(r.get(chave) or "desconhecido")
+            contagem[valor] = contagem.get(valor, 0) + 1
+        return contagem
+
+    evolucao: Dict[str, int] = {}
+    incidencias: List[float] = []
+    for r in rows:
+        mes = str(r.get("criado_em") or "")[:7] or "desconhecido"
+        evolucao[mes] = evolucao.get(mes, 0) + 1
+        if r.get("severidade") is not None:
+            incidencias.append(float(r["severidade"]))
+
+    return {
+        "ok": True,
+        "total": total,
+        "por_doenca": contar("doenca"),
+        "por_cultura": contar("cultura"),
+        "por_provincia": contar("provincia"),
+        "por_municipio": contar("municipio"),
+        "incidencia_media": round(sum(incidencias) / len(incidencias), 2) if incidencias else 0,
+        "evolucao_mensal": dict(sorted(evolucao.items())),
+    }
+
+
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/diagnostics/geo")
+def geo_diagnosticos(
+    db_limit: int = Query(default=5000, ge=1, le=20000),
+) -> Dict[str, Any]:
+    """Registos georreferenciados para o mapa de calor do painel epidemiológico (Fase 4)."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, criado_em, cultura, doenca, severidade, latitude, longitude, provincia, municipio
+            FROM diagnosticos_sync
+            WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+            ORDER BY criado_em DESC
+            LIMIT ?
+            """,
+            (db_limit,),
+        ).fetchall()
+    return {
+        "ok": True,
+        "pontos": [
+            {
+                "id": r["id"],
+                "data": r["criado_em"],
+                "cultura": r["cultura"],
+                "doenca": r["doenca"],
+                "severidade": r["severidade"],
+                "lat": r["latitude"],
+                "lng": r["longitude"],
+                "provincia": r["provincia"],
+                "municipio": r["municipio"],
+            }
+            for r in rows
+        ],
+    }
 
 
 # ---------------------------------------------------------------------------
