@@ -1,0 +1,172 @@
+[
+  {
+    "id": "mandioca",
+    "nome": "Mandioca",
+    "doencas": [
+      {
+        "id": "cmd",
+        "classe_id": "cmd",
+        "nome": "Doença do Mosaico Africano da Mandioca (CMD)",
+        "agente": "Begomovírus (ACMV / EACMV)",
+        "vetor": "Mosca-branca (Bemisia tabaci)",
+        "controlo": [
+          "Arranque e destruição imediata de plantas jovens muito afetadas (roguing)",
+          "Seleção rigorosa de manivas apenas em talhões sadios",
+          "Adotar variedades tolerantes ou resistentes recomendadas para a região"
+        ],
+        "prevencao": [
+          "Inspecionar o campo nos primeiros 90 dias após o plantio",
+          "Eliminar plantas hospedeiras nas bordaduras",
+          "Não reutilizar manivas colhidas em campos doentes"
+        ]
+      },
+      {
+        "id": "cbb",
+        "classe_id": "cbb",
+        "nome": "Bacteriose da Mandioca (CBB)",
+        "agente": "Xanthomonas phaseoli pv. manihotis",
+        "vetor": null,
+        "controlo": [
+          "Podar e destruir as partes afetadas da planta",
+          "Desinfetar catanas e ferramentas entre plantas",
+          "Fazer rotação de culturas antes de voltar a plantar mandioca na mesma parcela"
+        ],
+        "prevencao": [
+          "Plantar no início das chuvas com material de plantio sadio",
+          "Evitar circular em campos molhados para não espalhar a bactéria",
+          "Escolher variedades tolerantes quando disponíveis"
+        ]
+      }
+    ],
+    "perguntas": [
+      {
+        "id": "q_manchas_folha",
+        "texto": "Como estão as folhas da planta?",
+        "opcoes": [
+          {"id": "mosaico_amarelo", "rotulo": "Manchas amarelas e verde-claras misturadas (padrão de mosaico)", "ilustracao": "🟡🟢", "pesos": {"cmd": 4}},
+          {"id": "manchas_encharcadas", "rotulo": "Manchas angulares escuras, como se a folha estivesse encharcada", "ilustracao": "💧", "pesos": {"cbb": 4}},
+          {"id": "folha_normal", "rotulo": "Folhas verdes e normais, sem manchas", "ilustracao": "🍃", "pesos": {}}
+        ]
+      },
+      {
+        "id": "q_forma_folha",
+        "texto": "A forma das folhas está normal?",
+        "opcoes": [
+          {"id": "distorcidas_enroladas", "rotulo": "Folhas distorcidas, enroladas ou enrugadas", "ilustracao": "🌀", "pesos": {"cmd": 3}},
+          {"id": "queima_bordas", "rotulo": "Bordas ou pontas com queima (folha a secar)", "ilustracao": "🔥", "pesos": {"cbb": 2}},
+          {"id": "forma_normal", "rotulo": "Forma normal, sem distorção", "ilustracao": "✔️", "pesos": {}}
+        ]
+      },
+      {
+        "id": "q_caule_goma",
+        "texto": "Ao olhar ou cortar o caule, sai alguma substância?",
+        "opcoes": [
+          {"id": "goma_amarelada", "rotulo": "Sai uma goma ou seiva amarelada (parece cola)", "ilustracao": "🍯", "pesos": {"cbb": 5}},
+          {"id": "seiva_normal", "rotulo": "Sai seiva branca normal (leite da mandioca) ou nada", "ilustracao": "🥛", "pesos": {"cmd": 1}},
+          {"id": "nao_sei_caule", "rotulo": "Não sei / não observei o caule", "ilustracao": "❓", "pesos": {}}
+        ]
+      },
+      {
+        "id": "q_vigor",
+        "texto": "Como está o tamanho e vigor da planta?",
+        "opcoes": [
+          {"id": "pequena_definhada", "rotulo": "Planta pequena, a crescer menos que as outras", "ilustracao": "📉", "pesos": {"cmd": 2, "cbb": 2}},
+          {"id": "murcha", "rotulo": "Planta murcha ou com ramos a secar", "ilustracao": "🥀", "pesos": {"cbb": 3}},
+          {"id": "vigor_normal", "rotulo": "Vigor normal, sem diferenças", "ilustracao": "🌱", "pesos": {}}
+        ]
+      },
+      {
+        "id": "q_origem_material",
+        "texto": "De onde vieram as manivas/ramas que plantou?",
+        "opcoes": [
+          {"id": "campo_doente", "rotulo": "De um campo com plantas doentes ou de origem desconhecida", "ilustracao": "⚠️", "pesos": {"cmd": 3}},
+          {"id": "material_sadio", "rotulo": "De campo sadio ou fonte confiável", "ilustracao": "✅", "pesos": {}}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "milho",
+    "nome": "Milho",
+    "doencas": [
+      {
+        "id": "msv",
+        "classe_id": "msv",
+        "nome": "Vírus da Estria do Milho (MSV)",
+        "agente": "Mastrevírus (MSV)",
+        "vetor": "Cigarrinha (Cicadulina mbila)",
+        "controlo": [
+          "Arrancar e destruir plantas muito afetadas para reduzir a fonte do vírus",
+          "Sementeira precoce e sincronizada no início da época chuvosa",
+          "Utilizar sementes de variedades tolerantes ao MSV"
+        ],
+        "prevencao": [
+          "Eliminar ervas daninhas hospedeiras nas bordaduras do campo",
+          "Evitar sementeiras tardias e desalinhadas com as dos vizinhos",
+          "Monitorizar a presença de cigarrinhas no início do ciclo"
+        ]
+      },
+      {
+        "id": "nclb",
+        "classe_id": "queima_norte",
+        "nome": "Helmintosporiose / Queima das Folhas (NCLB)",
+        "agente": "Fungo Exserohilum turcicum",
+        "vetor": null,
+        "controlo": [
+          "Incorporar ou remover os restos culturais após a colheita",
+          "Fazer rotação com leguminosas (feijão, amendoim)",
+          "Usar cultivares resistentes na próxima sementeira"
+        ],
+        "prevencao": [
+          "Evitar plantar milho sobre milho na mesma parcela",
+          "Eliminar folhas baixas muito afetadas quando a incidência é baixa",
+          "Garantir bom espaçamento para reduzir a humidade dentro do campo"
+        ]
+      }
+    ],
+    "perguntas": [
+      {
+        "id": "q_linhas_folha",
+        "texto": "O que vê nas folhas do milho?",
+        "opcoes": [
+          {"id": "estrias_paralelas", "rotulo": "Linhas/estrias amarelas ou esbranquiçadas, paralelas às nervuras", "ilustracao": "〰️", "pesos": {"msv": 5}},
+          {"id": "lesoes_charuto", "rotulo": "Manchas grandes alongadas (forma de charuto), cinza a castanhas", "ilustracao": "🚬", "pesos": {"nclb": 5}},
+          {"id": "folha_saudavel", "rotulo": "Folhas verdes sem manchas nem linhas", "ilustracao": "🍃", "pesos": {}}
+        ]
+      },
+      {
+        "id": "q_posicao_lesoes",
+        "texto": "Onde começaram os sintomas?",
+        "opcoes": [
+          {"id": "folhas_jovens_topo", "rotulo": "Nas folhas jovens do topo da planta", "ilustracao": "⬆️", "pesos": {"msv": 3}},
+          {"id": "folhas_inferiores", "rotulo": "Nas folhas mais baixas, subindo depois para cima", "ilustracao": "⬇️", "pesos": {"nclb": 3}},
+          {"id": "nao_sei_posicao", "rotulo": "Não sei / espalhado por toda a planta", "ilustracao": "❓", "pesos": {}}
+        ]
+      },
+      {
+        "id": "q_altura_planta",
+        "texto": "A planta cresceu normalmente?",
+        "opcoes": [
+          {"id": "nanismo", "rotulo": "Planta pequena/anã comparada com as outras", "ilustracao": "📉", "pesos": {"msv": 3}},
+          {"id": "altura_normal", "rotulo": "Altura normal", "ilustracao": "📏", "pesos": {"nclb": 1}}
+        ]
+      },
+      {
+        "id": "q_epoca_plantio",
+        "texto": "Quando fez a sementeira?",
+        "opcoes": [
+          {"id": "sementeira_tardia", "rotulo": "Tardia ou desalinhada com o início das chuvas", "ilustracao": "⏰", "pesos": {"msv": 2}},
+          {"id": "sementeira_precoce", "rotulo": "Precoce e sincronizada com as primeiras chuvas", "ilustracao": "☔", "pesos": {}}
+        ]
+      },
+      {
+        "id": "q_restos_culturais",
+        "texto": "Que aconteceu aos restos da colheita anterior na parcela?",
+        "opcoes": [
+          {"id": "restos_ficaram", "rotulo": "Ficaram no chão (milho sobre milho, sem limpeza)", "ilustracao": "🍂", "pesos": {"nclb": 3}},
+          {"id": "rotacao_leguminosas", "rotulo": "Fez rotação com feijão, amendoim ou outra cultura", "ilustracao": "🔁", "pesos": {}}
+        ]
+      }
+    ]
+  }
+]

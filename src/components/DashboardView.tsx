@@ -9,6 +9,11 @@ import {
   loadCustomOnnxModel,
   runFieldDiagnosis,
 } from '../utils/visionEngine';
+import {ScreeningQuiz} from './ScreeningQuiz';
+import {SyncCard} from './SyncCard';
+import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
+import {getToken, marcarSincronizados, syncPending} from '../utils/syncService';
+import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
 type TabView = 'diagnostico' | 'chat' | 'clima' | 'satelite';
@@ -122,6 +127,8 @@ export function DashboardView({
   const [hasOnnxModel, setHasOnnxModel] = useState(false);
   const [showPreprocessed, setShowPreprocessed] = useState(false);
   const [talhaoNote, setTalhaoNote] = useState('');
+  // Triagem guiada (questionário especialista) e estado da leitura por voz
+  const [showScreening, setShowScreening] = useState(false);
 
   // Histórico real refinado
   const [history, setHistory] = useState<HistoryRecord[]>(() => {
@@ -313,6 +320,27 @@ export function DashboardView({
     }
   };
 
+  // Background Sync (Fase 3): tenta enviar registos pendentes ao servidor central
+  const tentarSyncFundo = (items: HistoryRecord[]) => {
+    if (!isOnline || !getToken()) return;
+    syncPending(items)
+      .then((ids) => {
+        if (ids.length > 0) {
+          persistHistory(marcarSincronizados(items, ids));
+          onNotify(`✅ ${ids.length} diagnóstico(s) sincronizado(s).`);
+        }
+      })
+      .catch(() => {
+        // Sem internet ou servidor indisponível: os registos permanecem no dispositivo
+      });
+  };
+
+  // Ao recuperar a ligação, envia automaticamente os registos não sincronizados
+  useEffect(() => {
+    if (isOnline) tentarSyncFundo(history);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOnline]);
+
   // Guarda o diagnóstico atual com miniatura, coordenadas GPS e nota opcional do talhão
   const handleSaveHistory = () => {
     if (!diagnosis) return;
@@ -342,12 +370,49 @@ export function DashboardView({
       isUncertain: diagnosis.isUncertain,
       thumbnail: thumb || undefined,
       chatQuery: diagnosis.top.cls.chat_query || diagnosis.top.cls.nome,
+      provincia: locName.split(',')[0],
+      synced: false,
     };
 
     const next = [item, ...history].slice(0, 50);
     persistHistory(next);
     setTalhaoNote('');
     onNotify('Diagnóstico guardado no histórico local.');
+    void tentarSyncFundo(next);
+  };
+
+  // Guarda o resultado da triagem guiada (questionário especialista) no histórico
+  const handleGuardarTriagem = (resultado: TriagemResultado, severidade: number | null) => {
+    const now = new Date();
+    const datePart = now.toLocaleDateString('pt-PT', {day: '2-digit', month: '2-digit'});
+    const timePart = now.toLocaleTimeString('pt-PT', {hour: '2-digit', minute: '2-digit'});
+
+    const item: HistoryRecord = {
+      id: `t-${Date.now()}`,
+      titulo: resultado.doenca?.nome ?? 'Triagem inconclusiva',
+      cultura: `${crop === 'mandioca' ? 'Mandioca' : 'Milho'} · ${locName.split(',')[0]}`,
+      culturaId: crop,
+      classeId: resultado.doenca?.classe_id,
+      tipo: 'Triagem guiada',
+      confianca: resultado.inconclusivo ? 0 : resultado.confianca,
+      data: `${datePart} · ${timePart}`,
+      timestamp: now.toISOString(),
+      talhao: talhaoNote.trim() || undefined,
+      coords: {...coords},
+      provincia: locName.split(',')[0],
+      origem: 'triagem-questionario',
+      isUncertain: resultado.inconclusivo,
+      severidade: severidade ?? undefined,
+      chatQuery: resultado.doenca?.nome,
+      synced: false,
+    };
+
+    const next = [item, ...history].slice(0, 50);
+    persistHistory(next);
+    setShowScreening(false);
+    setTalhaoNote('');
+    onNotify('Triagem guardada no histórico local.');
+    void tentarSyncFundo(next);
   };
 
   // Remove um registo específico do histórico local
@@ -888,6 +953,20 @@ export function DashboardView({
                               className="w-full px-4 py-2 rounded-full apple-glass-well border-0 text-xs sm:text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
                             />
                             <div className="flex flex-wrap items-center justify-between gap-2">
+                              {temSuporteVoz() && (
+                                <button
+                                  type="button"
+                                  onClick={() => falarRecomendacoes(topCls.nome, topCls.tipo, topCls.recomendacoes)}
+                                  title="Ouvir recomendação por voz"
+                                  aria-label="Ouvir recomendação"
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
+                                >
+                                  <span className="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
+                                    volume_up
+                                  </span>
+                                  <span>Ouvir recomendação</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => {
@@ -918,6 +997,24 @@ export function DashboardView({
                     </>
                   )}
                 </article>
+
+                <button
+                  type="button"
+                  onClick={() => setShowScreening((v) => !v)}
+                  className="px-4 py-2.5 rounded-full apple-pill-btn text-xs font-semibold text-[#00602A] dark:text-[#80DA91] hover:opacity-90 transition self-start"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">quiz</span>
+                    <span>{showScreening ? 'Fechar triagem guiada' : 'Triagem guiada (sem foto)'}</span>
+                  </span>
+                </button>
+                {showScreening && (
+                  <ScreeningQuiz
+                    crop={crop}
+                    onClose={() => setShowScreening(false)}
+                    onConfirm={handleGuardarTriagem}
+                  />
+                )}
               </div>
 
               {/* Coluna Secundária: Recomendações + Histórico Local Refinado */}
@@ -1130,6 +1227,13 @@ export function DashboardView({
                     </>
                   )}
                 </article>
+
+                <SyncCard
+                  history={history}
+                  persistHistory={persistHistory}
+                  onNotify={onNotify}
+                  isOnline={isOnline}
+                />
               </div>
             </section>
           )}
