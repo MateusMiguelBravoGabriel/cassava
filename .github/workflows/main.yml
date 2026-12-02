@@ -26,12 +26,12 @@ jobs:
         run: |
           if [ -d "público" ]; then mv "público" "public"; fi
           if [ -d "SRC" ]; then mv "SRC" "src"; fi
-          npm install
+          npm install --legacy-peer-deps
           npm run build
 
       - name: Configurar Capacitor Android
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           npx cap init "AgroDoenca AI" "com.agrodoenca.app" --web-dir=dist || true
           npx cap add android || true
           npx cap sync android
