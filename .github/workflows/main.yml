@@ -32,7 +32,8 @@ jobs:
       - name: Configurar Capacitor Android
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          npx cap init "AgroDoenca AI" "com.agrodoenca.app" --web-dir=dist || true
+          rm -f capacitor.config.ts
+          echo '{"appId":"com.agrodoenca.app","appName":"AgroDoenca AI","webDir":"dist"}' > capacitor.config.json
           npx cap add android || true
           npx cap sync android
 
