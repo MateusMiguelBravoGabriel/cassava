@@ -98,6 +98,11 @@ def main():
     parser.add_argument("--lote", type=int, default=LOTE)
     parser.add_argument("--congelar-caracteristicas", action="store_true",
                         help="Treina só a cabeça de classificação (rápido em CPU)")
+    parser.add_argument("--descongelar", type=int, default=0, metavar="N",
+                        help="Meio-termo: aquece a cabeça e depois treina os últimos N blocos da espinha dorsal")
+    parser.add_argument("--workers", type=int, default=2, help="DataLoader workers (0 em ambientes com pouca memória)")
+    parser.add_argument("--checkpoint", type=Path, default=None,
+                        help="Ficheiro de checkpoint; permite retomar treinos interrompidos")
     parser.add_argument("--saida", type=Path, default=None, help="ONNX de destino")
     args = parser.parse_args()
 
@@ -136,11 +141,13 @@ def main():
             pesos[i] = total / (len(classes) * c)
 
     loader_treino = DataLoader(
-        torch.utils.data.Subset(dataset, indices_treino), batch_size=args.lote, shuffle=True, num_workers=2
+        torch.utils.data.Subset(dataset, indices_treino), batch_size=args.lote, shuffle=True,
+        num_workers=args.workers
     )
     dataset_val = DatasetFolhas(args.dataset, classes, transform_val)
     loader_val = DataLoader(
-        torch.utils.data.Subset(dataset_val, indices_val), batch_size=args.lote, shuffle=False, num_workers=2
+        torch.utils.data.Subset(dataset_val, indices_val), batch_size=args.lote, shuffle=False,
+        num_workers=args.workers
     )
 
     dispositivo = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -157,7 +164,34 @@ def main():
 
     melhor_acuracia = 0.0
     melhor_estado = None
-    for epoca in range(1, args.epocas + 1):
+    epoca_inicial = 1
+    descongelados = False
+
+    # Retoma de checkpoint: úteis para treinos interrompidos (ex.: limites de tempo de sessão)
+    caminho_ckpt = args.checkpoint or Path(f"/tmp/ckpt_{args.cultura}.pt")
+    if caminho_ckpt.exists():
+        ck = torch.load(caminho_ckpt, map_location="cpu", weights_only=False)
+        modelo.load_state_dict(ck["estado"])
+        otimizador.load_state_dict(ck["otimizador"])
+        agenda.load_state_dict(ck["agenda"])
+        melhor_acuracia = ck["melhor_acuracia"]
+        melhor_estado = ck["melhor_estado"]
+        epoca_inicial = ck["epoca"] + 1
+        descongelados = ck["descongelados"]
+        print(f"Retomado do checkpoint na época {epoca_inicial} (val_acc {melhor_acuracia:.3f})")
+
+    # Meio-termo (--descongelar N): metade das épocas aquece só a cabeça,
+    # depois liberta os últimos N blocos da espinha dorsal com LR reduzido
+    epocas_cabeca = args.epocas // 2 if args.descongelar > 0 else args.epocas
+    for epoca in range(epoca_inicial, args.epocas + 1):
+        if args.descongelar > 0 and not descongelados and epoca > epocas_cabeca:
+            for modulo in list(modelo.features.children())[-args.descongelar:]:
+                for param in modulo.parameters():
+                    param.requires_grad = True
+            for grupo in otimizador.param_groups:
+                grupo["lr"] = TAXA_APRENDIZADO / 5
+            descongelados = True
+            print(f"Espinha dorsal: últimos {args.descongelar} blocos libertados (LR {TAXA_APRENDIZADO/5})")
         modelo.train()
         perda_acum = 0.0
         for imagens, alvos in loader_treino:
@@ -184,6 +218,19 @@ def main():
         if acuracia >= melhor_acuracia:
             melhor_acuracia = acuracia
             melhor_estado = {k: v.cpu().clone() for k, v in modelo.state_dict().items()}
+        if args.checkpoint or epoca < args.epocas:
+            torch.save(
+                {
+                    "estado": modelo.state_dict(),
+                    "otimizador": otimizador.state_dict(),
+                    "agenda": agenda.state_dict(),
+                    "melhor_acuracia": melhor_acuracia,
+                    "melhor_estado": melhor_estado,
+                    "epoca": epoca,
+                    "descongelados": descongelados,
+                },
+                caminho_ckpt,
+            )
 
     if melhor_estado is not None:
         modelo.load_state_dict(melhor_estado)

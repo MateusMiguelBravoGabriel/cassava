@@ -11,6 +11,7 @@
   - Backend (`agrodoenca.py`): endpoint `GET /api/diagnostics/geo` — devolve até 5000 registos georreferenciados (lat/lng, cultura, doença, severidade, província, município) para o mapa de calor.
   - Frontend (`src/components/EpidemiologyView.tsx`): KPIs (total de diagnósticos, doença mais prevalente, província mais afetada, incidência média), mapa Leaflet com `CircleMarker` (tiles OpenStreetMap, requer internet), gráficos Recharts (evolução mensal e distribuição por patologia), filtros por província/cultura/período e exportação CSV (UTF-8 com BOM, separado por `;`) e PDF (via impressão).
   - Novas dependências: `react-leaflet`, `leaflet`, `recharts`.
+- **App Android — Concluída:** APK debug gerado com Capacitor 6 (`android/`), disponível em `releases/AgroDoenca-debug.apk` (instalável direto no telemóvel, Android 5.1+). Documentação completa do sistema em `docs/ARQUITETURA.md`.
 - **Fase 5 — Concluída (modelos treinados e substituídos):**
   - Modelos ONNX retreinados e substituídos em `public/modelo_mandioca.onnx` e `public/modelo_milho.onnx`.
   - Dados: mandioca — iCassava 2019 (Kaggle/Uganda, 1000 imgs/classe em cbb, cbsd, cgm, cmd, healthy); milho — PlantVillage (queima_norte, ferrugem_comum, cercosporiose, healthy). A pseudo-classe `unknown` foi treinada com fotos da outra cultura (600+ imgs) para rejeitar folhas fora de escopo.

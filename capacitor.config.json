@@ -1,0 +1,8 @@
+{
+  "appId": "ao.agrodoenca.app",
+  "appName": "AgroDoença",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AgroDoença</string>
+    <string name="title_activity_main">AgroDoença</string>
+    <string name="package_name">ao.agrodoenca.app</string>
+    <string name="custom_url_scheme">ao.agrodoenca.app</string>
+</resources>
