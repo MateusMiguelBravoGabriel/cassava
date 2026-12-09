@@ -57,13 +57,13 @@ Sistema fitossanitário **offline-first** para diagnóstico de doenças do **Mil
 
 ## 3. Frontend (`src/`)
 
-**Stack:** React 19, Vite 8, TypeScript, Tailwind CSS 4, `motion`, `lucide-react`, `material-symbols`, `onnxruntime-web`, `react-leaflet`, `recharts`, `@google/genai` (não usado ainda), PWA via `vite-plugin-pwa`, Capacitor 6 para Android.
+**Stack:** React 19, Vite 8, TypeScript, Tailwind CSS 4, `motion`, `lucide-react`, `material-symbols` (fonte auto-hospedada em `public/fonts/`), `onnxruntime-web`, `react-leaflet`, `recharts`, `@google/genai` (não usado ainda), PWA via `vite-plugin-pwa` (apenas na web), Capacitor 6 para Android.
 
 ### 3.1 Componentes (`src/components/`)
 
 - **`DashboardView.tsx`** — o cérebro da app. Gere as 5 abas (Diagnóstico, Chat, Clima, Parcela, Painel), o histórico local, o background sync, o RAG do chat e a integração de todos os cartões.
 - **`ScreeningQuiz.tsx`** — questionário passo-a-passo da Fase 1. Mostra a escala de severidade IITA e manda o resultado ao histórico (origem `triagem-questionario`).
-- **`SyncCard.tsx`** — cartão Sessão & Sincronização: estado online/offline, contagem de pendentes, "Sincronizar agora", login/registo **opcional**.
+- **`SyncCard.tsx`** — cartão de Sincronização: estado online/offline, contagem de pendentes e "Sincronizar agora". **Sem login nem conta** — o servidor aceita diagnósticos anónimos.
 - **`EpidemiologyView.tsx`** — Painel Epidemiológico: KPIs, mapa Leaflet com `CircleMarker` (raio ∝ severidade), gráficos Recharts (evolução mensal + distribuição por doença), filtros (província/cultura/período) e exportações CSV (UTF-8 BOM, `;`) e PDF (via `window.print()`).
 
 ### 3.2 Motores (`src/utils/`)
@@ -175,10 +175,11 @@ python train_model.py --cultura milho --dataset datasets/milho --epocas 10 --des
 - **Capacitor 6** (`capacitor.config.json`): `appId ao.agrodoenca.app`, `appName AgroDoença`, `webDir dist`.
 - Fluxo de build:
   ```bash
-  bun run build           # gera dist/ (PWA + modelos pré-cacheados)
+  bun run build:android   # gera dist/ SEM artefactos PWA (sem sw.js, sem manifest, sem workbox)
   bunx cap sync android   # copia dist/ para android/app/src/main/assets/public
   cd android && ./gradlew assembleDebug
   ```
+- **Nota importante:** a app Android é **nativa (WebView Capacitor)**, não uma PWA. O build `--mode android` exclui o plugin PWA, pelo que o APK não contém `sw.js`, `manifest.webmanifest` nem cache Workbox. Para a versão web usa-se `bun run build` (com PWA).
 - APK gerado em `android/app/build/outputs/apk/debug/app-debug.apk` (versão debug, instalável diretamente no telemóvel).
 - Para publicar na Play Store: gerar keystore de produção, `assembleRelease` e assinar — ver docs do Capacitor.
 
@@ -186,7 +187,8 @@ python train_model.py --cultura milho --dataset datasets/milho --epocas 10 --des
 
 ## 8. PWA / Offline
 
-- `vite-plugin-pwa` (generateSW) pré-cacheia ~22 entradas: HTML, JS, CSS, **modelos ONNX**, JSONs de conhecimento.
+- `vite-plugin-pwa` (generateSW) pré-cacheia HTML, JS, CSS, **modelos ONNX**, JSONs de conhecimento **e fontes woff2**.
+- **Fontes auto-hospedadas** em `public/fonts/` (Material Symbols Outlined para os ícones, Instrument Sans, Red Hat Text e Red Hat Mono) — nenhum ícone ou letra depende do Google Fonts; funcionam 100% offline no PWA e no APK.
 - Funciona offline: diagnóstico, triagem, chat RAG, TTS, histórico, GPS.
 - Precisa de internet apenas para: mapa de satélite/Leaflet, clima, sincronização e painel epidemiológico.
 - Instalação: prompt de instalação PWA no browser ou o APK Android.
@@ -195,7 +197,7 @@ python train_model.py --cultura milho --dataset datasets/milho --epocas 10 --des
 
 ## 9. Segurança e privacidade
 
-- Login é **opcional**; diagnósticos anónimos sincronizam com `user_id NULL`.
+- **Sem login na app**: diagnósticos anónimos sincronizam com `user_id NULL`; o frontend já não tem formulários de autenticação (os endpoints `/api/auth/*` mantêm-se no backend para uso administrativo futuro).
 - Senhas com PBKDF2 (260k iterações); tokens JWT HS256 com validade configurável.
 - Em produção: definir `AGRODOENCA_SECRET_KEY` forte e servir atrás de HTTPS.
 - Localização é opt-in (botão GPS).

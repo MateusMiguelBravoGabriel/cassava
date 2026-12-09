@@ -14,7 +14,7 @@ import {SyncCard} from './SyncCard';
 import {EpidemiologyView} from './EpidemiologyView';
 import {consultarChatRag, guiasComplementares} from '../utils/ragEngine';
 import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
-import {getToken, marcarSincronizados, syncPending} from '../utils/syncService';
+import {marcarSincronizados, syncPending} from '../utils/syncService';
 import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
@@ -330,9 +330,9 @@ export function DashboardView({
     }
   };
 
-  // Background Sync (Fase 3): tenta enviar registos pendentes ao servidor central
+  // Background Sync (Fase 3): tenta enviar registos pendentes ao servidor central (sem login)
   const tentarSyncFundo = (items: HistoryRecord[]) => {
-    if (!isOnline || !getToken()) return;
+    if (!isOnline) return;
     syncPending(items)
       .then((ids) => {
         if (ids.length > 0) {

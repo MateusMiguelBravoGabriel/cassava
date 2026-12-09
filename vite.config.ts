@@ -6,13 +6,20 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 // Configuração do bundler Vite e geração do manifesto/Service Worker PWA
-export default defineConfig(() => {
+// No Android nativo (Capacitor) usamos "vite build --mode android": sem plugin PWA,
+// sem manifest.webmanifest e sem sw.js/workbox no APK.
+export default defineConfig(({mode}) => {
   return {
     plugins: [
       react(),
       tailwindcss(),
-      // Plugin PWA: gera manifest.webmanifest e cache offline Workbox (incluindo WASM/ONNX até 35 MiB)
+      // Plugin PWA (apenas web): gera manifest.webmanifest e cache offline Workbox (incluindo WASM/ONNX até 35 MiB)
+      ...(mode === 'android'
+        ? []
+        : [
       VitePWA({
+        // Registo do Service Worker é feito manualmente em src/main.tsx (evita duplo registo)
+        injectRegister: null,
         registerType: 'autoUpdate',
         includeAssets: [
           'icon.svg',
@@ -54,7 +61,7 @@ export default defineConfig(() => {
         },
         workbox: {
           // Armazena localmente JS, CSS, HTML, ícones, JSONs agronômicos e modelos ONNX/WASM
-          globPatterns: ['**/*.{js,css,html,svg,png,json,wasm,onnx}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,json,wasm,onnx,woff2}'],
           navigateFallbackDenylist: [/^\/.*\.zip$/],
           maximumFileSizeToCacheInBytes: 35 * 1024 * 1024,
           runtimeCaching: [
@@ -94,7 +101,8 @@ export default defineConfig(() => {
           enabled: true,
           type: 'module',
         },
-      }),
+      })
+          ]),
       // Copia assets estáticos de src/assets (se existirem) para a pasta final dist/
       {
         name: 'copy-unbundled-src-assets',
