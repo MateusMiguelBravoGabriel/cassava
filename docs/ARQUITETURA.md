@@ -64,7 +64,7 @@ Sistema fitossanitário **offline-first** para diagnóstico de doenças do **Mil
 - **`DashboardView.tsx`** — o cérebro da app. Gere as 5 abas (Diagnóstico, Chat, Clima, Parcela, Painel), o histórico local, o background sync, o RAG do chat e a integração de todos os cartões.
 - **`ScreeningQuiz.tsx`** — questionário passo-a-passo da Fase 1. Mostra a escala de severidade IITA e manda o resultado ao histórico (origem `triagem-questionario`).
 - **`SyncCard.tsx`** — cartão de Sincronização: estado online/offline, contagem de pendentes e "Sincronizar agora". **Sem login nem conta** — o servidor aceita diagnósticos anónimos.
-- **Identidade visual** — ícone vítreo (glassmorphism) de milho desenhado pelo autor: aplicado a todos os mipmaps Android (legado + adaptativo com arte extendida), splashes, favicon e ícones PWA (`public/pwa-*.png`).
+- **Identidade visual** — a planta de milho do ícone do autor foi recortada do fundo (rembg/u2net) e recomposta sobre o verde da marca `#00602A`, em estilo limpo: mipmaps Android (legado + adaptativo com fundo sólido), splashes, favicon e ícones PWA (`public/pwa-*.png`).
 - **`EpidemiologyView.tsx`** — Painel Epidemiológico: KPIs, mapa Leaflet com `CircleMarker` (raio ∝ severidade), gráficos Recharts (evolução mensal + distribuição por doença), filtros (província/cultura/período) e exportações CSV (UTF-8 BOM, `;`) e PDF (via `window.print()`).
 
 ### 3.2 Motores (`src/utils/`)
