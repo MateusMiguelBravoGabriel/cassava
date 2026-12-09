@@ -3,6 +3,7 @@
 // aceita diagnósticos anónimos (offline-first, sem conta obrigatória).
 import {useState} from 'react';
 import {syncPending, marcarSincronizados} from '../utils/syncService';
+import {mensagemAmigavel} from '../utils/mensagens';
 import type {HistoryRecord} from '../types/agro';
 
 interface SyncCardProps {
@@ -28,7 +29,7 @@ export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCard
         onNotify('Tudo já está sincronizado.');
       }
     } catch (ex) {
-      onNotify(ex instanceof Error ? ex.message : 'Falha na sincronização.');
+      onNotify(mensagemAmigavel(ex));
     } finally {
       setASincronizar(false);
     }
@@ -38,7 +39,7 @@ export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCard
     <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="material-symbols-outlined text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">cloud_sync</span>
+          <i className="bi bi-arrow-repeat text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
           <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
             Sincronização
           </h2>
@@ -61,7 +62,7 @@ export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCard
           disabled={aSincronizar || !isOnline || pendentes === 0}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold disabled:opacity-50"
         >
-          <span className="material-symbols-outlined text-sm" aria-hidden="true">sync</span>
+          <i className="bi bi-cloud-arrow-up-fill text-sm" aria-hidden="true"></i>
           <span>{aSincronizar ? 'A sincronizar…' : 'Sincronizar agora'}</span>
         </button>
       </div>

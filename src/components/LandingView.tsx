@@ -35,9 +35,7 @@ export function LandingView({isDark, onToggleTheme, onOpenDashboard}: LandingVie
             className="flex items-center gap-2 text-left shrink-0"
           >
             <div className="w-8 h-8 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center">
-              <span className="material-symbols-outlined text-base" aria-hidden="true">
-                eco
-              </span>
+              <i className="bi bi-flower1 text-base" aria-hidden="true"></i>
             </div>
             <span className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB] whitespace-nowrap">
               AgroDoença
@@ -63,9 +61,7 @@ export function LandingView({isDark, onToggleTheme, onOpenDashboard}: LandingVie
               aria-label={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
               className="w-8 h-8 rounded-full apple-pill-btn flex items-center justify-center text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition shrink-0"
             >
-              <span className="material-symbols-outlined text-base" aria-hidden="true">
-                {isDark ? 'light_mode' : 'dark_mode'}
-              </span>
+              <i className={`bi ${isDark ? 'bi-sun-fill' : 'bi-moon-stars-fill'} text-base`} aria-hidden="true"></i>
             </button>
             <button
               type="button"
@@ -73,9 +69,7 @@ export function LandingView({isDark, onToggleTheme, onOpenDashboard}: LandingVie
               className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm hover:opacity-95 transition text-xs sm:text-sm font-semibold whitespace-nowrap"
             >
               <span>Abrir painel</span>
-              <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                arrow_forward
-              </span>
+              <i className="bi bi-arrow-right text-sm" aria-hidden="true"></i>
             </button>
           </div>
         </nav>
@@ -100,9 +94,7 @@ export function LandingView({isDark, onToggleTheme, onOpenDashboard}: LandingVie
                 onClick={onOpenDashboard}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-lg shadow-[#00602A]/20 hover:opacity-95 transition text-sm font-semibold"
               >
-                <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                  photo_camera
-                </span>
+                <i className="bi bi-camera text-lg" aria-hidden="true"></i>
                 <span>Fazer diagnóstico agora</span>
               </button>
             </div>
@@ -137,26 +129,24 @@ export function LandingView({isDark, onToggleTheme, onOpenDashboard}: LandingVie
         <section id="funcionalidades" className="py-10 grid grid-cols-1 md:grid-cols-3 gap-4">
           {[
             {
-              icon: 'document_scanner',
+              icon: 'bi bi-activity',
               title: 'Visão Computacional Offline',
               desc: 'Inferência local via onnxruntime-web com recorte central 224×224 e ajuste de luz.',
             },
             {
-              icon: 'forum',
+              icon: 'bi bi-chat-dots-fill',
               title: 'Chat Agronômico Local',
               desc: 'Base de sintomas e manejo para 7 culturas sem depender de conexão móvel.',
             },
             {
-              icon: 'partly_cloudy_day',
+              icon: 'bi bi-cloud-sun-fill',
               title: 'Clima & GPS da Parcela',
               desc: 'Previsão Open-Meteo quando online e calculadora manual de risco quando offline.',
             },
           ].map((feat) => (
             <article key={feat.title} className="p-6 rounded-3xl apple-glass flex flex-col gap-2">
               <div className="w-10 h-10 rounded-xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/30 text-[#003916] dark:text-[#80DA91] flex items-center justify-center">
-                <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                  {feat.icon}
-                </span>
+                <i className={`bi ${feat.icon} text-lg`} aria-hidden="true"></i>
               </div>
               <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                 {feat.title}

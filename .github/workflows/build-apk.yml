@@ -1,0 +1,48 @@
+# Fase 8 — Build automático da APK nativa (Capacitor, sem PWA/TWA/PWABuilder)
+# Corre a cada push para main e pode ser corrida manualmente (Actions → Run workflow).
+name: build-apk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # O repo usa bun.lock, por isso usamos npm install (npm ci exige package-lock.json)
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Construir web (Vite)
+        run: npm run build
+
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+
+      - name: Compilar APK debug
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publicar artefacto APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgroDoenca-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk

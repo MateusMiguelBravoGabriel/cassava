@@ -1,12 +1,11 @@
 {
-  "name": "react-example",
+  "name": "agrodoenca",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
-    "build:android": "vite build --mode android",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
@@ -28,7 +27,10 @@
     "react-leaflet": "^5.0.0",
     "recharts": "^3.11.3",
     "vite": "^8.3.0",
-    "vite-plugin-pwa": "^2.0.0"
+    "bootstrap-icons": "^1.11.3",
+    "@capacitor/app": "6",
+    "@capacitor/status-bar": "6",
+    "@capacitor/haptics": "6"
   },
   "devDependencies": {
     "@capacitor/cli": "6",

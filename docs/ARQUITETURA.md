@@ -57,14 +57,14 @@ Sistema fitossanitário **offline-first** para diagnóstico de doenças do **Mil
 
 ## 3. Frontend (`src/`)
 
-**Stack:** React 19, Vite 8, TypeScript, Tailwind CSS 4, `motion`, `lucide-react`, `material-symbols` (fonte auto-hospedada em `public/fonts/`), `onnxruntime-web`, `react-leaflet`, `recharts`, `@google/genai` (não usado ainda), PWA via `vite-plugin-pwa` (apenas na web), Capacitor 6 para Android.
+**Stack:** React 19, Vite 8, TypeScript, Tailwind CSS 4, `motion`, `lucide-react`, `bootstrap-icons` (pacote npm, ícones 100% locais/offline), `onnxruntime-web`, `react-leaflet`, `recharts`, Capacitor 6 para Android. **Sem PWA** (`vite-plugin-pwa` removido do projeto) e **sem glassmorphism** — todas as superfícies são sólidas (cartões brancos `#ffffff`, fundo `#f2f5f0`, bottom-nav sólida com safe-area).
 
 ### 3.1 Componentes (`src/components/`)
 
 - **`DashboardView.tsx`** — o cérebro da app. Gere as 5 abas (Diagnóstico, Chat, Clima, Parcela, Painel), o histórico local, o background sync, o RAG do chat e a integração de todos os cartões.
 - **`ScreeningQuiz.tsx`** — questionário passo-a-passo da Fase 1. Mostra a escala de severidade IITA e manda o resultado ao histórico (origem `triagem-questionario`).
 - **`SyncCard.tsx`** — cartão de Sincronização: estado online/offline, contagem de pendentes e "Sincronizar agora". **Sem login nem conta** — o servidor aceita diagnósticos anónimos.
-- **Identidade visual** — a planta de milho do ícone do autor foi recortada do fundo (rembg/u2net) e recomposta sobre o verde da marca `#00602A`, em estilo limpo: mipmaps Android (legado + adaptativo com fundo sólido), splashes, favicon e ícones PWA (`public/pwa-*.png`).
+- **Identidade visual** — a planta de milho do ícone do autor foi recortada do fundo (rembg/u2net) e recomposta sobre o verde da marca `#00602A`, em estilo limpo: mipmaps Android (legado + adaptativo com fundo sólido), splashes, favicon e favicon/ícone web (`public/icon.svg`, `apple-touch-icon.png`, `favicon-32.png`).
 - **`EpidemiologyView.tsx`** — Painel Epidemiológico: KPIs, mapa Leaflet com `CircleMarker` (raio ∝ severidade), gráficos Recharts (evolução mensal + distribuição por doença), filtros (província/cultura/período) e exportações CSV (UTF-8 BOM, `;`) e PDF (via `window.print()`).
 
 ### 3.2 Motores (`src/utils/`)
@@ -81,7 +81,7 @@ Sistema fitossanitário **offline-first** para diagnóstico de doenças do **Mil
 - **Histórico:** `localStorage` chave `agrodoenca_historico_v1` — cada registo tem id (UUID ou `t-<timestamp>`), cultura, doença, confiança, severidade, província, `synced`.
 - **`src/data/triagem.json`** — perguntas, opções ilustradas e pesos da triagem (mapeia `msv`→sem classe ONNX, `nclb`→`queima_norte`).
 - **`src/data/conhecimento_rag.json`** — 21 chunks de conhecimento especializado com fonte citada.
-- **Modelos:** `public/modelo_mandioca.onnx` (6 classes) e `public/modelo_milho.onnx` (5 classes) — pré-cacheados pelo service worker.
+- **Modelos:** `public/modelo_mandioca.onnx` (6 classes) e `public/modelo_milho.onnx` (5 classes) — embutidos no APK e servidos localmente (sem service worker).
 
 ### 3.4 Classificação do modelo (`www/classes_campo.json`)
 
@@ -173,26 +173,30 @@ python train_model.py --cultura milho --dataset datasets/milho --epocas 10 --des
 
 ## 7. App Android (APK)
 
-- **Capacitor 6** (`capacitor.config.json`): `appId ao.agrodoenca.app`, `appName AgroDoença`, `webDir dist`.
+- **Capacitor 6** (`capacitor.config.json`): `appId com.agrodoenca.app`, `appName AgroDoença`, `webDir dist`, `androidScheme https`, `allowMixedContent false`.
+- Plugins nativos: `@capacitor/app`, `@capacitor/status-bar` (verde sólido `#14532d`, sem transparência) e `@capacitor/haptics` (vibração leve nos toques principais — `src/utils/touch.ts`).
 - Fluxo de build:
   ```bash
-  bun run build:android   # gera dist/ SEM artefactos PWA (sem sw.js, sem manifest, sem workbox)
+  bun run build           # build web (sem PWA — o plugin foi removido do projeto)
   bunx cap sync android   # copia dist/ para android/app/src/main/assets/public
   cd android && ./gradlew assembleDebug
   ```
-- **Nota importante:** a app Android é **nativa (WebView Capacitor)**, não uma PWA. O build `--mode android` exclui o plugin PWA, pelo que o APK não contém `sw.js`, `manifest.webmanifest` nem cache Workbox. Para a versão web usa-se `bun run build` (com PWA).
+- **App nativa real:** WebView Capacitor, abre em fullscreen sem barra de navegador, StatusBar verde sólida, layout de telemóvel (contentor `max-width: 430px`), header sólido de 2 linhas e bottom-nav sólida com safe-area. O APK não contém `sw.js`, `manifest.webmanifest` nem nenhum artefacto PWA.
+- **CI:** `.github/workflows/build-apk.yml` constrói a APK automaticamente a cada push para `main` (Node 20 + Java 17 temurin + `npm install` + `npm run build` + `npx cap sync android` + `./gradlew assembleDebug`) e publica o APK como artefacto do workflow.
+- APK gerado em `android/app/build/outputs/apk/debug/app-debug.apk` (versão debug, instalável diretamente no telemóvel; cópia de distribuição em `releases/AgroDoenca-debug.apk`).
+- Para publicar na Play Store: gerar keystore de produção, `assembleRelease` e assinar — ver docs do Capacitor.
 - APK gerado em `android/app/build/outputs/apk/debug/app-debug.apk` (versão debug, instalável diretamente no telemóvel).
 - Para publicar na Play Store: gerar keystore de produção, `assembleRelease` e assinar — ver docs do Capacitor.
 
 ---
 
-## 8. PWA / Offline
+## 8. Offline-First (sem PWA)
 
-- `vite-plugin-pwa` (generateSW) pré-cacheia HTML, JS, CSS, **modelos ONNX**, JSONs de conhecimento **e fontes woff2**.
-- **Fontes auto-hospedadas** em `public/fonts/` (Material Symbols Outlined para os ícones, Instrument Sans, Red Hat Text e Red Hat Mono) — nenhum ícone ou letra depende do Google Fonts; funcionam 100% offline no PWA e no APK.
-- Funciona offline: diagnóstico, triagem, chat RAG, TTS, histórico, GPS.
-- Precisa de internet apenas para: mapa de satélite/Leaflet, clima, sincronização e painel epidemiológico.
-- Instalação: prompt de instalação PWA no browser ou o APK Android.
+- O PWA (service worker + manifest) foi **removido totalmente do projeto** — a app é servida pela APK nativa (Capacitor), que já embute todos os ficheiros no APK, e pela web como site normal.
+- **Tudo dentro do APK**: modelos ONNX, ícones bootstrap-icons (woff2 local), fontes de texto (Instrument Sans, Red Hat) — nada depende de CDN nem do Google Fonts; funciona 100% offline.
+- **Dados offline:** diagnósticos e histórico guardados em localStorage; o Painel Epidemiológico guarda a última resposta em `agrodoenca_painel_cache` e, sem internet, mostra "Sem conexão. A mostrar dados guardados no telefone." em vez de erros técnicos (todas as mensagens de erro passam por `src/utils/mensagens.ts`).
+- Funciona offline: diagnóstico, triagem, chat RAG, TTS, histórico, GPS, painel (cache).
+- Precisa de internet apenas para: mapa de satélite/Leaflet, clima, sincronização e atualização do painel.
 
 ---
 
@@ -222,7 +226,7 @@ VITE_API_URL=http://localhost:8000          # URL do servidor central
 ```bash
 bun install
 bun run dev          # dev server Vite
-bun run build        # build de produção (PWA)
+bun run build        # build de produção (sem PWA)
 bun run lint         # typecheck tsc
 ```
 

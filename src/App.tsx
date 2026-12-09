@@ -45,9 +45,7 @@ export default function App() {
           aria-live="polite"
           className="fixed bottom-20 md:bottom-5 right-5 z-50 px-4 py-2.5 rounded-full apple-glass-elevated border border-[#BECABC]/40 dark:border-[#3F493F]/60 text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold flex items-center gap-1.5 shadow-xl"
         >
-          <span className="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
-            info
-          </span>
+          <i className="bi bi-info-circle text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
           <span>{toastMsg}</span>
         </div>
       )}
