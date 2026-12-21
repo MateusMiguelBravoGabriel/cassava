@@ -1,4 +1,4 @@
-import {ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState} from 'react';
+import {ChangeEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { vibrar } from '../utils/touch';
 import type {CropId, DiagnosticResult, HistoryRecord} from '../types/agro';
@@ -12,7 +12,7 @@ import {
 } from '../utils/visionEngine';
 import {ScreeningQuiz} from './ScreeningQuiz';
 import {SyncCard} from './SyncCard';
-import {EpidemiologyView} from './EpidemiologyView';
+const EpidemiologyView = lazy(() => import('./EpidemiologyView').then((m) => ({default: m.EpidemiologyView})));
 import {consultarChatRag, guiasComplementares} from '../utils/ragEngine';
 import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
 import {marcarSincronizados, syncPending} from '../utils/syncService';
@@ -51,7 +51,7 @@ interface LiveWeatherState {
 interface DashboardViewProps {
   isDark: boolean;
   onToggleTheme: () => void;
-  onOpenLanding: () => void;
+  onAbrirSobre: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -106,7 +106,7 @@ function getTypeBadgeClass(tipo?: string) {
 export function DashboardView({
   isDark,
   onToggleTheme,
-  onOpenLanding,
+  onAbrirSobre,
   onNotify,
 }: DashboardViewProps) {
   // Estado da ligação de rede (offline-first)
@@ -635,6 +635,14 @@ export function DashboardView({
   const topCls = diagnosis?.top.cls;
   const topProb = diagnosis?.top.prob ?? 0;
 
+  // Saudação simples conforme a hora (5.6 — mensagem de boas-vindas)
+  const saudacao = () => {
+    const h = new Date().getHours();
+    if (h < 12) return 'Bom dia!';
+    if (h < 19) return 'Boa tarde!';
+    return 'Boa noite!';
+  };
+
   return (
     <div className="min-h-screen relative text-[#181D18] dark:text-[#DFE4DB] pb-[120px] md:pb-8 transition-colors">
       <div className="max-w-[430px] md:max-w-5xl mx-auto px-4 pt-3 flex flex-col gap-4">
@@ -644,8 +652,8 @@ export function DashboardView({
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={onOpenLanding}
-              title="Ver apresentação"
+              onClick={onAbrirSobre}
+              title="Sobre a aplicação"
               className="flex items-center gap-2 shrink-0 text-left"
             >
               <div className="w-8 h-8 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center shadow-sm shadow-[#00602A]/25">
@@ -736,9 +744,8 @@ export function DashboardView({
                         Diagnóstico de {crop === 'mandioca' ? 'Mandioca' : 'Milho'}
                       </h1>
                       <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                        {hasOnnxModel
-                          ? `Modelo modelo_${crop}.onnx ativo offline`
-                          : 'Pré-processamento 224×224 local · pronto sem internet'}
+                        {saudacao()} Toque na câmara e fotografe uma folha
+                        {hasOnnxModel ? ' — o modelo corre no telemóvel, sem internet.' : '.'}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -892,6 +899,20 @@ export function DashboardView({
                               <span>{diagnosis.uncertaintyReason}</span>
                             </div>
                           )}
+
+                          {topProb < 60 && !diagnosis.isUncertain && (
+                            <div className="p-3.5 rounded-2xl bg-[#FFECD6]/80 dark:bg-[#B25E00]/20 border border-[#D9822B]/30 text-[#4D2600] dark:text-[#FFECD6] flex items-start gap-2.5 text-xs sm:text-sm">
+                              <i className="bi bi-exclamation-triangle-fill text-base shrink-0 mt-0.5" aria-hidden="true"></i>
+                              <span>
+                                <strong>Confiança baixa.</strong> O modelo não tem certeza — tire outra foto
+                                com boa luz e a folha bem visível, ou use a triagem guiada.
+                              </span>
+                            </div>
+                          )}
+
+                          <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC] leading-relaxed">
+                            Ajuda automática no telemóvel — confirme com um extensionista ou técnico agrícola.
+                          </p>
 
                           <div className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
                             {diagnosis.ranked.slice(0, 3).map((item, idx) => (
@@ -1533,7 +1554,16 @@ export function DashboardView({
 
           {/* PAINEL 5: PAINEL EPIDEMIOLÓGICO (extensionistas e administradores) */}
           {activeView === 'epidemiologia' && (
-            <EpidemiologyView isOnline={isOnline} onNotify={onNotify} />
+            <Suspense
+              fallback={
+                <div className="p-8 rounded-3xl apple-glass flex flex-col items-center gap-3">
+                  <i className="bi bi-bar-chart-fill text-2xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                  <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">A abrir o painel…</p>
+                </div>
+              }
+            >
+              <EpidemiologyView isOnline={isOnline} onNotify={onNotify} />
+            </Suspense>
           )}
         </main>
       </div>

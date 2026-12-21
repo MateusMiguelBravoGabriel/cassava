@@ -1,13 +1,13 @@
 import {useState} from 'react';
 import {DashboardView} from './components/DashboardView';
-import {LandingView} from './components/LandingView';
+import {SobreModal} from './components/SobreModal';
 import {useTheme} from './hooks/useTheme';
 
-// Componente raiz que gere a navegação entre o painel operacional, apresentação, notificações e tema
+// Componente raiz: painel operacional + modal "Sobre" + notificações + tema
 export default function App() {
-  // Abre diretamente no painel operacional de campo — sem tela de login ou cadastro
-  const [screen, setScreen] = useState<'dashboard' | 'landing'>('dashboard');
-  // Mensagem temporária (toast) exibida no canto inferior direito
+  // Abre diretamente no painel operacional de campo — sem login, sem ecrã de entrada
+  const [sobreAberto, setSobreAberto] = useState(false);
+  // Mensagem temporária (toast) exibida no canto inferior
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   // Estado global do modo diurno/noturno persistido localmente
   const {isDark, toggleTheme} = useTheme();
@@ -22,21 +22,14 @@ export default function App() {
 
   return (
     <>
-      {/* Alternância entre o painel principal de campo e a página de apresentação */}
-      {screen === 'dashboard' ? (
-        <DashboardView
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
-          onOpenLanding={() => setScreen('landing')}
-          onNotify={handleNotify}
-        />
-      ) : (
-        <LandingView
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
-          onOpenDashboard={() => setScreen('dashboard')}
-        />
-      )}
+      <DashboardView
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
+        onAbrirSobre={() => setSobreAberto(true)}
+        onNotify={handleNotify}
+      />
+
+      {sobreAberto && <SobreModal onClose={() => setSobreAberto(false)} />}
 
       {/* Aviso flutuante acessível (toast) para feedback imediato ao utilizador */}
       {toastMsg && (
