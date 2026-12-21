@@ -42,12 +42,33 @@ python train_model.py --cultura mandioca --dataset datasets/mandioca --epocas 25
 python train_model.py --cultura milho    --dataset datasets/milho    --epocas 25
 ```
 
+Opções de treino (Fase 7 — escolha UMA):
+- `--congelar-caracteristicas`: treina só a cabeça de classificação (rápido em CPU,
+  espinha dorsal congelada para sempre);
+- `--descongelar N`: meio-termo — a primeira metade das épocas aquece só a cabeça,
+  depois liberta os últimos N blocos da espinha dorsal com taxa de aprendizado reduzida
+  (o valor usado no modelo mandioca v2 foi `--descongelar 4`);
+- (sem nenhuma das duas): rede toda treinável desde a primeira época.
+- `--checkpoint caminho/ficheiro.pt`: guarda/retoma o progresso (por omissão fica em
+  `training/checkpoints/ckpt_<cultura>.pt`, dentro do projeto).
+
 O script:
 - lê a ordem das classes diretamente de `www/classes_campo.json` (nunca muda sem atualizar lá também);
 - faz transfer learning de MobileNetV3-Small (leve, corre bem com onnxruntime-web);
 - equilibra classes desbalanceadas com pesos na loss;
 - guarda o melhor modelo por acurácia de validação;
+- **para com erro claro** se faltar a pasta de qualquer classe (antes era só um aviso);
+- **valida a compatibilidade** das opções (`--congelar-caracteristicas` + `--descongelar` juntos
+  são rejeitados; `--descongelar` congela automaticamente a espinha dorsal no aquecimento);
+- calcula **métricas completas do melhor modelo** (acurácia, precisão, revocação, F1 por
+  classe, macro-F1 e matriz de confusão) e guarda em `training/resultados/<cultura>_metricas.json`
+  e `.csv`, junto com a semente e todos os hiperparâmetros;
 - exporta `modelo_<cultura>_novo.onnx` na raiz do repo.
+
+Nota para Windows 10: os comandos são iguais (use `python` em vez de `python3`).
+Os checkpoints e métricas ficam dentro da pasta do projeto — nada se perde se a sessão
+terminal fechar. Com `--workers` acima de 0 no Windows, o script já está protegido
+(bloco `if __name__ == "__main__"`).
 
 ## 4. Atualizar o app
 
@@ -56,4 +77,5 @@ O script:
    automaticamente se a saída tem o número de classes esperado.
 2. Se tudo estiver correto, substituir `public/modelo_mandioca.onnx` /
    `public/modelo_milho.onnx` pelo novo ficheiro.
-3. Regenerar o build PWA (`bun run build`) — o service worker pré-cacheia os modelos.
+3. Regenerar o build (`bun run build`) e sincronizar com o Android
+   (`npx cap sync android`) — os modelos vão embutidos no APK.
