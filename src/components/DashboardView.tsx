@@ -724,9 +724,7 @@ export function DashboardView({
               title="Sobre a aplicação"
               className="flex items-center gap-2 shrink-0 text-left"
             >
-              <div className="w-8 h-8 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center shadow-sm shadow-[#00602A]/25">
-                <i className="bi bi-flower1 text-lg" aria-hidden="true"></i>
-              </div>
+              <img src="logo-app.png" alt="" className="w-8 h-8 rounded-full shadow-sm shadow-[#00602A]/25" />
               <span className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB] whitespace-nowrap">
                 AgroDoença
               </span>

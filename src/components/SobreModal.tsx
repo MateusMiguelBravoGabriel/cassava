@@ -18,9 +18,7 @@ export function SobreModal({onClose}: SobreModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-full bg-[#00602A] text-white flex items-center justify-center shrink-0">
-            <i className="bi bi-flower1 text-xl" aria-hidden="true"></i>
-          </div>
+          <img src="logo-app.png" alt="" className="w-11 h-11 rounded-full shrink-0" />
           <div>
             <h2 id="sobre-titulo" className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB]">
               AgroDoença
