@@ -3,13 +3,15 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { vibrar } from '../utils/touch';
 import type {CropId, DiagnosticResult, HistoryRecord} from '../types/agro';
 import {getAgroBase, searchOfflineAgronomy} from '../utils/offlineChat';
-import {
-  checkOnnxModelAvailable,
-  createLeafThumbnailDataUrl,
-  hasLoadedOnnxSession,
-  loadCustomOnnxModel,
-  runFieldDiagnosis,
-} from '../utils/visionEngine';
+// FASE 9 (desempenho): o motor de visão (onnxruntime-web, o módulo mais pesado
+// do app) passa a ser carregado A PEDIDO — só quando o agricultor fotografa
+// uma folha ou carrega um modelo. A app abre mais depressa no telemóvel.
+type VisionModule = typeof import('../utils/visionEngine');
+let visionPromessa: Promise<VisionModule> | null = null;
+const carregarVision = (): Promise<VisionModule> => {
+  if (!visionPromessa) visionPromessa = import('../utils/visionEngine');
+  return visionPromessa;
+};
 import {ScreeningQuiz} from './ScreeningQuiz';
 import {SyncCard} from './SyncCard';
 const EpidemiologyView = lazy(() => import('./EpidemiologyView').then((m) => ({default: m.EpidemiologyView})));
@@ -192,14 +194,22 @@ export function DashboardView({
   const inputBackupRef = useRef<HTMLInputElement | null>(null);
   const leafUrlRef = useRef<string | null>(null); // URL de blob da foto atual (libertado ao trocar/limpar)
 
-  // Verifica disponibilidade do modelo .onnx sempre que a cultura muda
+  // Verifica disponibilidade do modelo .onnx sempre que a cultura muda (motor a pedido)
   useEffect(() => {
-    const loaded = hasLoadedOnnxSession(crop);
-    if (loaded) {
-      setHasOnnxModel(true);
-      return;
-    }
-    checkOnnxModelAvailable(crop).then(setHasOnnxModel);
+    let ativo = true;
+    void carregarVision().then((v) => {
+      if (!ativo) return;
+      if (v.hasLoadedOnnxSession(crop)) {
+        setHasOnnxModel(true);
+        return;
+      }
+      void v.checkOnnxModelAvailable(crop).then((ok) => {
+        if (ativo) setHasOnnxModel(ok);
+      });
+    });
+    return () => {
+      ativo = false;
+    };
   }, [crop]);
 
   // Processa o carregamento manual de um modelo .onnx pelo agricultor/técnico
@@ -207,7 +217,8 @@ export function DashboardView({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const res = await loadCustomOnnxModel(crop, file);
+    const v = await carregarVision();
+    const res = await v.loadCustomOnnxModel(crop, file);
     onNotify(res.message);
     if (res.ok) {
       setHasOnnxModel(true);
@@ -289,7 +300,8 @@ export function DashboardView({
     if (!imgRef.current) return;
     setIsInferring(true);
     try {
-      const result = await runFieldDiagnosis(imgRef.current, crop);
+      const v = await carregarVision();
+      const result = await v.runFieldDiagnosis(imgRef.current, crop);
       setDiagnosis(result);
     } finally {
       setIsInferring(false);
@@ -377,12 +389,16 @@ export function DashboardView({
   }, []);
 
   // Guarda o diagnóstico atual com miniatura, coordenadas GPS e nota opcional do talhão
-  const handleSaveHistory = () => {
+  const handleSaveHistory = async () => {
     if (!diagnosis) return;
     const now = new Date();
     const datePart = now.toLocaleDateString('pt-PT', {day: '2-digit', month: '2-digit'});
     const timePart = now.toLocaleTimeString('pt-PT', {hour: '2-digit', minute: '2-digit'});
-    const thumb = imgRef.current ? createLeafThumbnailDataUrl(imgRef.current) : '';
+    let thumb = '';
+    if (imgRef.current) {
+      const v = await carregarVision();
+      thumb = v.createLeafThumbnailDataUrl(imgRef.current);
+    }
     const cleanNote = talhaoNote.trim();
 
     const item: HistoryRecord = {
