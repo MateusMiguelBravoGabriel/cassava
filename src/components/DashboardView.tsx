@@ -1,20 +1,31 @@
-import {ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState} from 'react';
-import {useOnlineStatus, usePWAInstall} from '../hooks/usePWAInstall';
+import {ChangeEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { vibrar } from '../utils/touch';
 import type {CropId, DiagnosticResult, HistoryRecord} from '../types/agro';
 import {getAgroBase, searchOfflineAgronomy} from '../utils/offlineChat';
-import {
-  checkOnnxModelAvailable,
-  createLeafThumbnailDataUrl,
-  hasLoadedOnnxSession,
-  loadCustomOnnxModel,
-  runFieldDiagnosis,
-} from '../utils/visionEngine';
+// FASE 9 (desempenho): o motor de visão (onnxruntime-web, o módulo mais pesado
+// do app) passa a ser carregado A PEDIDO — só quando o agricultor fotografa
+// uma folha ou carrega um modelo. A app abre mais depressa no telemóvel.
+type VisionModule = typeof import('../utils/visionEngine');
+let visionPromessa: Promise<VisionModule> | null = null;
+const carregarVision = (): Promise<VisionModule> => {
+  if (!visionPromessa) visionPromessa = import('../utils/visionEngine');
+  return visionPromessa;
+};
 import {ScreeningQuiz} from './ScreeningQuiz';
 import {SyncCard} from './SyncCard';
-import {EpidemiologyView} from './EpidemiologyView';
+const EpidemiologyView = lazy(() => import('./EpidemiologyView').then((m) => ({default: m.EpidemiologyView})));
 import {consultarChatRag, guiasComplementares} from '../utils/ragEngine';
 import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
-import {getToken, marcarSincronizados, syncPending} from '../utils/syncService';
+import {obterLocalizacao, ErroGps} from '../utils/gps';
+import {marcarSincronizados, syncPending} from '../utils/syncService';
+import {
+  carregarHistorico,
+  guardarHistorico,
+  exportarBackup,
+  validarBackup,
+  fundirBackup,
+} from '../utils/armazenamento';
 import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
@@ -50,7 +61,7 @@ interface LiveWeatherState {
 interface DashboardViewProps {
   isDark: boolean;
   onToggleTheme: () => void;
-  onOpenLanding: () => void;
+  onAbrirSobre: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -105,23 +116,21 @@ function getTypeBadgeClass(tipo?: string) {
 export function DashboardView({
   isDark,
   onToggleTheme,
-  onOpenLanding,
+  onAbrirSobre,
   onNotify,
 }: DashboardViewProps) {
-  // Estado da ligação de rede e suporte à instalação PWA
+  // Estado da ligação de rede (offline-first)
   const isOnline = useOnlineStatus();
-  const {isInstallable, isInstalled, isIOS, swReady, install} = usePWAInstall();
-  const [showIOSInstallModal, setShowIOSInstallModal] = useState(false);
 
   // Secção ativa e cultura selecionada (Mandioca ou Milho)
   const [activeView, setActiveView] = useState<TabView>('diagnostico');
   // Itens de navegação: o Painel Epidemiológico é aberto a todos (app offline-first, sem login)
   const navItems: Array<[TabView, string, string]> = [
-    ['diagnostico', 'document_scanner', 'Diagnóstico'],
-    ['chat', 'forum', 'Chat'],
-    ['clima', 'partly_cloudy_day', 'Clima'],
-    ['satelite', 'location_on', 'Parcela'],
-    ['epidemiologia', 'monitoring', 'Painel'],
+    ['diagnostico', 'bi bi-activity', 'Diagnóstico'],
+    ['chat', 'bi bi-chat-dots-fill', 'Chat'],
+    ['clima', 'bi bi-cloud-sun-fill', 'Clima'],
+    ['satelite', 'bi bi-geo-alt-fill', 'Parcela'],
+    ['epidemiologia', 'bi bi-bar-chart-fill', 'Painel'],
   ];
   const [crop, setCrop] = useState<CropId>('mandioca');
 
@@ -129,6 +138,7 @@ export function DashboardView({
   const [locSearch, setLocSearch] = useState('');
   const [locName, setLocName] = useState('Malanje, Angola');
   const [coords, setCoords] = useState({lat: -9.54, lon: 16.341});
+  const [aLocalizar, setALocalizar] = useState(false); // GPS em leitura (Fase 8)
 
   // Estado do diagnóstico visual (começa limpo, aguardando foto real da folha)
   const [leafImgSrc, setLeafImgSrc] = useState<string | null>(null);
@@ -140,15 +150,9 @@ export function DashboardView({
   // Triagem guiada (questionário especialista) e estado da leitura por voz
   const [showScreening, setShowScreening] = useState(false);
 
-  // Histórico real refinado
-  const [history, setHistory] = useState<HistoryRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem('agrodoenca_historico_v1');
-      return saved ? (JSON.parse(saved) as HistoryRecord[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Histórico real — agora durável no IndexedDB (Fase 5), carregado de forma assíncrona
+  const [history, setHistory] = useState<HistoryRecord[]>([]);
+  const [historicoPronto, setHistoricoPronto] = useState(false);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('todos');
   const [historySearch, setHistorySearch] = useState('');
   const [confirmClearAll, setConfirmClearAll] = useState(false);
@@ -187,15 +191,25 @@ export function DashboardView({
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
+  const inputBackupRef = useRef<HTMLInputElement | null>(null);
+  const leafUrlRef = useRef<string | null>(null); // URL de blob da foto atual (libertado ao trocar/limpar)
 
-  // Verifica disponibilidade do modelo .onnx sempre que a cultura muda
+  // Verifica disponibilidade do modelo .onnx sempre que a cultura muda (motor a pedido)
   useEffect(() => {
-    const loaded = hasLoadedOnnxSession(crop);
-    if (loaded) {
-      setHasOnnxModel(true);
-      return;
-    }
-    checkOnnxModelAvailable(crop).then(setHasOnnxModel);
+    let ativo = true;
+    void carregarVision().then((v) => {
+      if (!ativo) return;
+      if (v.hasLoadedOnnxSession(crop)) {
+        setHasOnnxModel(true);
+        return;
+      }
+      void v.checkOnnxModelAvailable(crop).then((ok) => {
+        if (ativo) setHasOnnxModel(ok);
+      });
+    });
+    return () => {
+      ativo = false;
+    };
   }, [crop]);
 
   // Processa o carregamento manual de um modelo .onnx pelo agricultor/técnico
@@ -203,7 +217,8 @@ export function DashboardView({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const res = await loadCustomOnnxModel(crop, file);
+    const v = await carregarVision();
+    const res = await v.loadCustomOnnxModel(crop, file);
     onNotify(res.message);
     if (res.ok) {
       setHasOnnxModel(true);
@@ -285,7 +300,8 @@ export function DashboardView({
     if (!imgRef.current) return;
     setIsInferring(true);
     try {
-      const result = await runFieldDiagnosis(imgRef.current, crop);
+      const v = await carregarVision();
+      const result = await v.runFieldDiagnosis(imgRef.current, crop);
       setDiagnosis(result);
     } finally {
       setIsInferring(false);
@@ -294,6 +310,7 @@ export function DashboardView({
 
   // Troca a cultura ativa e reavalia a folha carregada se houver uma imagem presente
   const handleCropChange = (nextCrop: CropId) => {
+    void vibrar();
     setCrop(nextCrop);
     if (imgRef.current && leafImgSrc) {
       setTimeout(() => handleImageLoaded(), 0);
@@ -301,38 +318,40 @@ export function DashboardView({
   };
 
   // Lê foto da câmara ou galeria para pré-visualização e inferência
+  // FASE 6: liberta o URL do blob anterior — sem isto, cada foto ficava
+  // retida na memória do WebView até a app fechar (fuga de memória).
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
-    setLeafImgSrc(URL.createObjectURL(file));
+    if (leafUrlRef.current) {
+      URL.revokeObjectURL(leafUrlRef.current);
+    }
+    const url = URL.createObjectURL(file);
+    leafUrlRef.current = url;
+    setLeafImgSrc(url);
   };
 
   // Limpa a fotografia atual para permitir nova captura em campo
   const handleClearPhoto = () => {
+    if (leafUrlRef.current) {
+      URL.revokeObjectURL(leafUrlRef.current);
+      leafUrlRef.current = null;
+    }
     setLeafImgSrc(null);
     setDiagnosis(null);
     setShowPreprocessed(false);
     setTalhaoNote('');
   };
 
-  // Persiste o histórico em localStorage com fallback sem miniaturas se exceder quota
+  // Persiste o histórico no IndexedDB (Fase 5) — robusto e sem limite de ~5 MB
   const persistHistory = (items: HistoryRecord[]) => {
     setHistory(items);
-    try {
-      localStorage.setItem('agrodoenca_historico_v1', JSON.stringify(items));
-    } catch {
-      try {
-        const compact = items.map(({thumbnail: _, ...rest}) => rest);
-        localStorage.setItem('agrodoenca_historico_v1', JSON.stringify(compact));
-      } catch {
-        // Ignora erro caso o navegador bloqueie escrita local
-      }
-    }
+    void guardarHistorico(items);
   };
 
-  // Background Sync (Fase 3): tenta enviar registos pendentes ao servidor central
+  // Background Sync (Fase 3): tenta enviar registos pendentes ao servidor central (sem login)
   const tentarSyncFundo = (items: HistoryRecord[]) => {
-    if (!isOnline || !getToken()) return;
+    if (!isOnline) return;
     syncPending(items)
       .then((ids) => {
         if (ids.length > 0) {
@@ -351,13 +370,35 @@ export function DashboardView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline]);
 
+  // Carrega o histórico do IndexedDB na abertura da app (com migração do localStorage antigo)
+  useEffect(() => {
+    let ativo = true;
+    carregarHistorico()
+      .then((itens) => {
+        if (ativo && itens.length > 0) setHistory(itens);
+      })
+      .catch(() => {
+        /* sem dados locais — histórico vazio */
+      })
+      .finally(() => {
+        if (ativo) setHistoricoPronto(true);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
   // Guarda o diagnóstico atual com miniatura, coordenadas GPS e nota opcional do talhão
-  const handleSaveHistory = () => {
+  const handleSaveHistory = async () => {
     if (!diagnosis) return;
     const now = new Date();
     const datePart = now.toLocaleDateString('pt-PT', {day: '2-digit', month: '2-digit'});
     const timePart = now.toLocaleTimeString('pt-PT', {hour: '2-digit', minute: '2-digit'});
-    const thumb = imgRef.current ? createLeafThumbnailDataUrl(imgRef.current) : '';
+    let thumb = '';
+    if (imgRef.current) {
+      const v = await carregarVision();
+      thumb = v.createLeafThumbnailDataUrl(imgRef.current);
+    }
     const cleanNote = talhaoNote.trim();
 
     const item: HistoryRecord = {
@@ -441,6 +482,29 @@ export function DashboardView({
     persistHistory([]);
     setConfirmClearAll(false);
     onNotify('Histórico local limpo.');
+  };
+
+  // Importa uma cópia de segurança (.json) e funde com o histórico atual (Fase 5)
+  const handleImportarBackup = (evento: ChangeEvent<HTMLInputElement>) => {
+    const ficheiro = evento.target.files?.[0];
+    evento.target.value = ''; // permite importar o mesmo ficheiro duas vezes
+    if (!ficheiro) return;
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      try {
+        const dados = validarBackup(JSON.parse(String(leitor.result)));
+        if (!dados) {
+          onNotify('⚠️ Ficheiro inválido — isto não é uma cópia de segurança do AgroDoença.');
+          return;
+        }
+        const fundido = fundirBackup(history, dados.historico);
+        persistHistory(fundido);
+        onNotify(`✅ Cópia restaurada — ${dados.historico.length} registo(s) processado(s).`);
+      } catch {
+        onNotify('⚠️ Não foi possível ler o ficheiro de cópia de segurança.');
+      }
+    };
+    leitor.readAsText(ficheiro);
   };
 
   // Exporta os registos do histórico em formato CSV compatível com Excel (UTF-8 com BOM)
@@ -586,22 +650,26 @@ export function DashboardView({
   };
 
   // Captura as coordenadas GPS atuais do dispositivo para associar aos registos e clima
-  const handleGpsClick = () => {
-    if (!navigator.geolocation) {
-      onNotify('GPS indisponível neste dispositivo.');
-      return;
+  // FASE 8: usa o plugin NATIVO @capacitor/geolocation — o navigator.geolocation
+  // da web não disparava o prompt de permissão dentro do WebView Android,
+  // e por isso o GPS nunca marcava a localização no APK.
+  const handleGpsClick = async () => {
+    if (aLocalizar) return;
+    setALocalizar(true);
+    try {
+      const pos = await obterLocalizacao();
+      setCoords({lat: pos.lat, lon: pos.lon});
+      setLocName('Posição GPS');
+      onNotify(
+        pos.precisaoMetros != null
+          ? `📍 Localização atualizada (precisão ±${Math.round(pos.precisaoMetros)} m).`
+          : '📍 Coordenadas GPS atualizadas.',
+      );
+    } catch (ex) {
+      onNotify(ex instanceof ErroGps ? ex.message : 'Não foi possível obter o GPS agora.');
+    } finally {
+      setALocalizar(false);
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: Number(pos.coords.latitude.toFixed(4)),
-          lon: Number(pos.coords.longitude.toFixed(4)),
-        });
-        setLocName('Posição GPS');
-        onNotify('Coordenadas GPS atualizadas.');
-      },
-      () => onNotify('Não foi possível obter GPS agora.')
-    );
   };
 
   // Pesquisa cidade via Open-Meteo Geocoding quando online ou define o nome localmente quando offline
@@ -635,66 +703,72 @@ export function DashboardView({
   const topCls = diagnosis?.top.cls;
   const topProb = diagnosis?.top.prob ?? 0;
 
+  // Saudação simples conforme a hora (5.6 — mensagem de boas-vindas)
+  const saudacao = () => {
+    const h = new Date().getHours();
+    if (h < 12) return 'Bom dia!';
+    if (h < 19) return 'Boa tarde!';
+    return 'Boa noite!';
+  };
+
   return (
-    <div className="min-h-screen relative text-[#181D18] dark:text-[#DFE4DB] pb-24 md:pb-8 transition-colors">
-      {/* Atmosfera suave estilo Apple Glass (Diurno e Noturno) */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="absolute -top-36 -left-20 w-[32rem] h-[32rem] rounded-full bg-[#1B7A3C]/20 dark:bg-[#1B7A3C]/22 blur-3xl" />
-        <div className="absolute top-12 right-0 w-[30rem] h-[30rem] rounded-full bg-[#D3E8FF]/85 dark:bg-[#003355]/35 blur-3xl" />
-        <div className="absolute -bottom-24 left-1/3 w-[28rem] h-[28rem] rounded-full bg-[#D8F5DF]/75 dark:bg-[#1B7A3C]/18 blur-3xl" />
-      </div>
-
-      <div className="max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 flex flex-col gap-5">
-        {/* Cabeçalho único compacto em cápsula flutuante */}
-        <header className="md:sticky md:top-4 z-30 rounded-full apple-glass-elevated px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2">
-          {/* Logótipo AgroDoença */}
-          <button
-            type="button"
-            onClick={onOpenLanding}
-            title="Ver apresentação"
-            className="flex items-center gap-2 shrink-0 text-left"
-          >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center shadow-sm shadow-[#00602A]/25">
-              <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                eco
+    <div className="min-h-screen relative text-[#181D18] dark:text-[#DFE4DB] pb-[120px] md:pb-8 transition-colors">
+      <div className="max-w-[430px] md:max-w-5xl mx-auto px-4 pt-3 flex flex-col gap-4">
+        {/* Cabeçalho nativo sólido em 2 linhas (Fase 4) */}
+        <header className="header-nativo md:sticky md:top-3 z-30 flex flex-col gap-2.5">
+          {/* Linha 1: logótipo + título + tema */}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onAbrirSobre}
+              title="Sobre a aplicação"
+              className="flex items-center gap-2 shrink-0 text-left"
+            >
+              <img src="logo-app.png" alt="" className="w-8 h-8 rounded-full shadow-sm shadow-[#00602A]/25" />
+              <span className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB] whitespace-nowrap">
+                AgroDoença
               </span>
-            </div>
-            <span className="font-headline text-base sm:text-lg font-bold text-[#181D18] dark:text-[#DFE4DB] whitespace-nowrap">
-              AgroDoença
-            </span>
-          </button>
+            </button>
 
-          {/* Segmented Control (Desktop apenas) */}
-          <nav aria-label="Navegação principal" className="hidden md:flex items-center">
-            <div role="tablist" aria-label="Secções" className="inline-flex items-center gap-1 p-1 rounded-full apple-glass-well">
-              {navItems.map(([id, icon, label]) => {
-                const active = activeView === id;
-                return (
-                  <button
-                    key={id}
-                    role="tab"
-                    type="button"
-                    aria-selected={active}
-                    onClick={() => setActiveView(id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${
-                      active
-                        ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
-                        : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                      {icon}
-                    </span>
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              title={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
+              aria-label={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
+              className="w-12 h-12 rounded-full apple-pill-btn flex items-center justify-center text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition shrink-0"
+            >
+              <i className={`bi ${isDark ? 'bi-sun-fill' : 'bi-moon-stars-fill'} text-base`} aria-hidden="true"></i>
+            </button>
+          </div>
 
-          {/* Seletor de Cultura + Tema Diurno/Noturno + Instalar PWA */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div role="group" aria-label="Cultura" className="inline-flex items-center gap-0.5 p-0.5 rounded-full apple-glass-well">
+          {/* Linha 2: navegação (desktop) + seletor de cultura que nunca corta "Milho" */}
+          <div className="flex items-center justify-between gap-2">
+            <nav aria-label="Navegação principal" className="hidden md:flex items-center">
+              <div role="tablist" aria-label="Secções" className="inline-flex items-center gap-1 p-1 rounded-full apple-glass-well">
+                {navItems.map(([id, icon, label]) => {
+                  const active = activeView === id;
+                  return (
+                    <button
+                      key={id}
+                      role="tab"
+                      type="button"
+                      aria-selected={active}
+                      onClick={() => setActiveView(id)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${
+                        active
+                          ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
+                          : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
+                      }`}
+                    >
+                      <i className={`bi ${icon} text-sm`} aria-hidden="true"></i>
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+
+            <div role="group" aria-label="Cultura" className="cultura-scroll flex items-center gap-2">
               {(
                 [
                   ['mandioca', 'Mandioca'],
@@ -708,10 +782,10 @@ export function DashboardView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleCropChange(cId)}
-                    className={`px-2.5 sm:px-3 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap ${
+                    className={`px-4 py-2 rounded-full text-sm font-semibold transition whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
-                        : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
+                        ? 'bg-[#14532d] text-white shadow-sm'
+                        : 'bg-[#eef2ee] dark:bg-[#202820] text-[#3F493F] dark:text-[#BECABC] hover:bg-[#e2e8e0] dark:hover:bg-[#283228]'
                     }`}
                   >
                     {label}
@@ -719,45 +793,6 @@ export function DashboardView({
                 );
               })}
             </div>
-
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              title={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
-              aria-label={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full apple-pill-btn flex items-center justify-center text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition shrink-0"
-            >
-              <span className="material-symbols-outlined text-base" aria-hidden="true">
-                {isDark ? 'light_mode' : 'dark_mode'}
-              </span>
-            </button>
-
-            {!isInstalled && isInstallable && (
-              <button
-                type="button"
-                onClick={install}
-                title="Instalar aplicativo PWA"
-                aria-label="Instalar aplicativo PWA"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center hover:opacity-95 transition shrink-0"
-              >
-                <span className="material-symbols-outlined text-base" aria-hidden="true">
-                  install_mobile
-                </span>
-              </button>
-            )}
-            {!isInstalled && !isInstallable && isIOS && (
-              <button
-                type="button"
-                onClick={() => setShowIOSInstallModal(true)}
-                title="Instalar no iPhone / iPad"
-                aria-label="Instalar no iPhone ou iPad"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white flex items-center justify-center hover:opacity-95 transition shrink-0"
-              >
-                <span className="material-symbols-outlined text-base" aria-hidden="true">
-                  ios_share
-                </span>
-              </button>
-            )}
           </div>
         </header>
 
@@ -775,9 +810,8 @@ export function DashboardView({
                         Diagnóstico de {crop === 'mandioca' ? 'Mandioca' : 'Milho'}
                       </h1>
                       <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                        {hasOnnxModel
-                          ? `Modelo modelo_${crop}.onnx ativo offline`
-                          : 'Pré-processamento 224×224 local · pronto sem internet'}
+                        {saudacao()} Toque na câmara e fotografe uma folha
+                        {hasOnnxModel ? ' — o modelo corre no telemóvel, sem internet.' : '.'}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -796,10 +830,10 @@ export function DashboardView({
                         />
                       </label>
                       <span
-                        title={swReady ? 'PWA ativo em cache offline' : 'Modo navegador'}
+                        title={isOnline ? 'Com internet' : 'Sem internet — a funcionar offline'}
                         className="px-3 py-1 rounded-full apple-glass-well text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]"
                       >
-                        {isOnline ? (swReady ? 'Online · PWA' : 'Online') : 'Offline · PWA'}
+                        {isOnline ? 'Online' : 'Offline'}
                       </span>
                     </div>
                   </header>
@@ -808,9 +842,7 @@ export function DashboardView({
                   {!leafImgSrc ? (
                     <div className="rounded-2xl apple-glass-well p-6 sm:p-10 flex flex-col items-center justify-center text-center gap-4 min-h-64">
                       <div className="w-14 h-14 rounded-2xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center">
-                        <span className="material-symbols-outlined text-3xl" aria-hidden="true">
-                          add_a_photo
-                        </span>
+                        <i className="bi bi-camera-fill text-3xl" aria-hidden="true"></i>
                       </div>
                       <div className="max-w-sm">
                         <p className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
@@ -823,11 +855,9 @@ export function DashboardView({
                       <div className="flex flex-wrap items-center justify-center gap-2.5">
                         <label
                           htmlFor="leaf-camera-react"
-                          className="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-md shadow-[#00602A]/20 hover:opacity-95 transition text-sm font-semibold"
+                          className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-md shadow-[#00602A]/20 hover:opacity-95 transition text-sm font-semibold"
                         >
-                          <span className="material-symbols-outlined text-base" aria-hidden="true">
-                            photo_camera
-                          </span>
+                          <i className="bi bi-camera text-base" aria-hidden="true"></i>
                           <span>Tirar foto</span>
                           <input
                             id="leaf-camera-react"
@@ -842,9 +872,7 @@ export function DashboardView({
                           htmlFor="leaf-upload-react"
                           className="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition text-sm font-semibold"
                         >
-                          <span className="material-symbols-outlined text-base text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
-                            photo_library
-                          </span>
+                          <i className="bi bi-images text-base text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
                           <span>Galeria</span>
                           <input
                             id="leaf-upload-react"
@@ -876,7 +904,7 @@ export function DashboardView({
                         )}
 
                         <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-                          <span className="px-3 py-1 rounded-full bg-white/85 dark:bg-[#181D18]/85 backdrop-blur-md text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                          <span className="px-3 py-1 rounded-full bg-white dark:bg-[#181D18] text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                             {isInferring
                               ? 'A analisar...'
                               : diagnosis?.usedOnnx
@@ -890,14 +918,14 @@ export function DashboardView({
                               type="button"
                               aria-pressed={showPreprocessed}
                               onClick={() => setShowPreprocessed((v) => !v)}
-                              className="px-3 py-1 rounded-full bg-white/85 dark:bg-[#181D18]/85 backdrop-blur-md text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]"
+                              className="px-3 py-1 rounded-full bg-white dark:bg-[#181D18] text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]"
                             >
                               224×224
                             </button>
                             <button
                               type="button"
                               onClick={handleClearPhoto}
-                              className="px-3 py-1 rounded-full bg-[#2D322C]/85 backdrop-blur-md text-white text-xs font-semibold"
+                              className="px-3 py-1 rounded-full bg-[#2D322C] text-white text-xs font-semibold"
                             >
                               Nova foto
                             </button>
@@ -933,12 +961,24 @@ export function DashboardView({
 
                           {diagnosis.isUncertain && diagnosis.uncertaintyReason && (
                             <div className="p-3.5 rounded-2xl bg-[#FFECD6]/80 dark:bg-[#B25E00]/20 border border-[#D9822B]/30 text-[#4D2600] dark:text-[#FFECD6] flex items-start gap-2.5 text-xs sm:text-sm">
-                              <span className="material-symbols-outlined text-base shrink-0 mt-0.5" aria-hidden="true">
-                                warning
-                              </span>
+                              <i className="bi bi-exclamation-triangle-fill text-base shrink-0 mt-0.5" aria-hidden="true"></i>
                               <span>{diagnosis.uncertaintyReason}</span>
                             </div>
                           )}
+
+                          {topProb < 60 && !diagnosis.isUncertain && (
+                            <div className="p-3.5 rounded-2xl bg-[#FFECD6]/80 dark:bg-[#B25E00]/20 border border-[#D9822B]/30 text-[#4D2600] dark:text-[#FFECD6] flex items-start gap-2.5 text-xs sm:text-sm">
+                              <i className="bi bi-exclamation-triangle-fill text-base shrink-0 mt-0.5" aria-hidden="true"></i>
+                              <span>
+                                <strong>Confiança baixa.</strong> O modelo não tem certeza — tire outra foto
+                                com boa luz e a folha bem visível, ou use a triagem guiada.
+                              </span>
+                            </div>
+                          )}
+
+                          <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC] leading-relaxed">
+                            Ajuda automática no telemóvel — confirme com um extensionista ou técnico agrícola.
+                          </p>
 
                           <div className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
                             {diagnosis.ranked.slice(0, 3).map((item, idx) => (
@@ -978,13 +1018,11 @@ export function DashboardView({
                                 <button
                                   type="button"
                                   onClick={() => falarRecomendacoes(topCls.nome, topCls.tipo, topCls.recomendacoes)}
-                                  title="Ouvir recomendação por voz"
+                                  title="Ouvir recomendação por voz (toque de novo para parar)"
                                   aria-label="Ouvir recomendação"
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
                                 >
-                                  <span className="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
-                                    volume_up
-                                  </span>
+                                  <i className="bi bi-volume-up-fill text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
                                   <span>Ouvir recomendação</span>
                                 </button>
                               )}
@@ -996,9 +1034,7 @@ export function DashboardView({
                                 }}
                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
                               >
-                                <span className="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
-                                  forum
-                                </span>
+                                <i className="bi bi-chat-dots-fill text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
                                 <span>Consultar no chat</span>
                               </button>
                               <button
@@ -1006,9 +1042,7 @@ export function DashboardView({
                                 onClick={handleSaveHistory}
                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold"
                               >
-                                <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                                  bookmark_add
-                                </span>
+                                <i className="bi bi-bookmark-plus text-sm" aria-hidden="true"></i>
                                 <span>Guardar no histórico</span>
                               </button>
                             </div>
@@ -1025,7 +1059,7 @@ export function DashboardView({
                   className="px-4 py-2.5 rounded-full apple-pill-btn text-xs font-semibold text-[#00602A] dark:text-[#80DA91] hover:opacity-90 transition self-start"
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-sm" aria-hidden="true">quiz</span>
+                    <i className="bi bi-ui-checks text-sm" aria-hidden="true"></i>
                     <span>{showScreening ? 'Fechar triagem guiada' : 'Triagem guiada (sem foto)'}</span>
                   </span>
                 </button>
@@ -1051,9 +1085,7 @@ export function DashboardView({
                           key={rec}
                           className="p-3.5 rounded-2xl apple-glass-well flex items-start gap-2"
                         >
-                          <span className="material-symbols-outlined text-[#00602A] dark:text-[#80DA91] text-lg mt-0.5" aria-hidden="true">
-                            check_circle
-                          </span>
+                          <i className="bi bi-check-circle-fill text-[#00602A] dark:text-[#80DA91] text-lg mt-0.5" aria-hidden="true"></i>
                           <span className="text-sm text-[#181D18] dark:text-[#DFE4DB]">{rec}</span>
                         </li>
                       ))}
@@ -1064,24 +1096,50 @@ export function DashboardView({
                 <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3.5">
                   <header className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
-                        history
-                      </span>
+                      <i className="bi bi-clock-history text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
                       <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                         Histórico local
                       </h2>
                     </div>
                     {history.length > 0 && (
                       <div className="flex items-center gap-1.5">
+                        {/* Cópia de segurança (Fase 5) */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            vibrar();
+                            exportarBackup(history);
+                            onNotify('💾 Cópia de segurança criada (ficheiro .json).');
+                          }}
+                          title="Guardar cópia de segurança do histórico (ficheiro .json)"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#00602A] dark:text-[#80DA91]"
+                        >
+                          <i className="bi bi-box-arrow-up text-xs" aria-hidden="true"></i>
+                          <span className="hidden sm:inline">Cópia</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => inputBackupRef.current?.click()}
+                          title="Restaurar uma cópia de segurança (.json)"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#00602A] dark:text-[#80DA91]"
+                        >
+                          <i className="bi bi-box-arrow-in-down text-xs" aria-hidden="true"></i>
+                          <span className="hidden sm:inline">Restaurar</span>
+                        </button>
+                        <input
+                          ref={inputBackupRef}
+                          type="file"
+                          accept="application/json,.json"
+                          className="hidden"
+                          onChange={handleImportarBackup}
+                        />
                         <button
                           type="button"
                           onClick={handleExportHistoryCsv}
                           title="Exportar histórico em CSV"
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#00602A] dark:text-[#80DA91]"
                         >
-                          <span className="material-symbols-outlined text-xs" aria-hidden="true">
-                            table_view
-                          </span>
+                          <i className="bi bi-table text-xs" aria-hidden="true"></i>
                           <span>CSV</span>
                         </button>
                         <button
@@ -1189,9 +1247,7 @@ export function DashboardView({
                                   />
                                 ) : (
                                   <div className="w-11 h-11 rounded-xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/30 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center shrink-0">
-                                    <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                                      eco
-                                    </span>
+                                    <i className="bi bi-flower1 text-lg" aria-hidden="true"></i>
                                   </div>
                                 )}
                                 <div className="min-w-0">
@@ -1226,9 +1282,7 @@ export function DashboardView({
                                   aria-label="Consultar no chat"
                                   className="w-7 h-7 rounded-full hover:bg-white/60 dark:hover:bg-white/10 flex items-center justify-center text-[#00602A] dark:text-[#80DA91]"
                                 >
-                                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                                    forum
-                                  </span>
+                                  <i className="bi bi-chat-dots-fill text-sm" aria-hidden="true"></i>
                                 </button>
                                 <button
                                   type="button"
@@ -1236,9 +1290,7 @@ export function DashboardView({
                                   aria-label="Remover registo"
                                   className="w-7 h-7 rounded-full hover:bg-white/60 dark:hover:bg-white/10 flex items-center justify-center text-[#6F7A6E] dark:text-[#899487]"
                                 >
-                                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                                    close
-                                  </span>
+                                  <i className="bi bi-x-lg text-sm" aria-hidden="true"></i>
                                 </button>
                               </div>
                             </li>
@@ -1318,9 +1370,7 @@ export function DashboardView({
                       aria-label="Enviar pergunta"
                       className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-md shadow-[#00602A]/20 hover:opacity-95 transition text-sm font-semibold shrink-0"
                     >
-                      <span className="material-symbols-outlined text-base" aria-hidden="true">
-                        send
-                      </span>
+                      <i className="bi bi-send text-base" aria-hidden="true"></i>
                       <span className="hidden sm:inline">Consultar</span>
                     </button>
                   </form>
@@ -1364,9 +1414,7 @@ export function DashboardView({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <form onSubmit={handleLocSearchSubmit} className="relative flex items-center flex-1 min-w-48">
-                    <span aria-hidden="true" className="material-symbols-outlined absolute left-3 text-[#3F493F] dark:text-[#899487] text-base pointer-events-none">
-                      search
-                    </span>
+                    <i aria-hidden="true" className="bi bi-search absolute left-3 text-[#3F493F] dark:text-[#899487] text-base pointer-events-none"></i>
                     <input
                       type="search"
                       value={locSearch}
@@ -1379,12 +1427,11 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={handleGpsClick}
-                    className="inline-flex items-center gap-1 px-4 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]"
+                    disabled={aLocalizar}
+                    className="inline-flex items-center gap-1 px-4 py-2 min-h-[48px] rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB] disabled:opacity-60"
                   >
-                    <span className="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
-                      my_location
-                    </span>
-                    <span>GPS</span>
+                    <i className={`bi ${aLocalizar ? 'bi-arrow-repeat' : 'bi-crosshair'} text-sm text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
+                    <span>{aLocalizar ? 'A localizar…' : 'GPS'}</span>
                   </button>
                   {PRESET_LOCATIONS.map((loc) => (
                     <button
@@ -1413,9 +1460,7 @@ export function DashboardView({
                   <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                       <div className="w-14 h-14 rounded-2xl bg-[#D3E8FF] dark:bg-[#003355] text-[#003355] dark:text-[#D3E8FF] flex items-center justify-center">
-                        <span className="material-symbols-outlined text-3xl" aria-hidden="true">
-                          partly_cloudy_day
-                        </span>
+                        <i className="bi bi-cloud-sun-fill text-3xl" aria-hidden="true"></i>
                       </div>
                       <div>
                         <p className="font-headline text-3xl sm:text-4xl font-bold text-[#181D18] dark:text-[#DFE4DB] tabular-nums">
@@ -1572,12 +1617,11 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={handleGpsClick}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition"
+                    disabled={aLocalizar}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition disabled:opacity-60"
                   >
-                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                      my_location
-                    </span>
-                    <span>Capturar GPS atual</span>
+                    <i className={`bi ${aLocalizar ? 'bi-arrow-repeat' : 'bi-crosshair'} text-sm`} aria-hidden="true"></i>
+                    <span>{aLocalizar ? 'A localizar…' : 'Capturar GPS atual'}</span>
                   </button>
                 </header>
 
@@ -1593,9 +1637,7 @@ export function DashboardView({
                   </div>
                 ) : (
                   <div className="p-6 rounded-2xl apple-glass-well text-center flex flex-col items-center gap-2">
-                    <span className="material-symbols-outlined text-3xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
-                      offline_pin
-                    </span>
+                    <i className="bi bi-wifi-off text-3xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
                     <p className="font-headline text-base font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                       Modo Offline — Coordenadas GPS guardadas
                     </p>
@@ -1610,15 +1652,24 @@ export function DashboardView({
 
           {/* PAINEL 5: PAINEL EPIDEMIOLÓGICO (extensionistas e administradores) */}
           {activeView === 'epidemiologia' && (
-            <EpidemiologyView isOnline={isOnline} onNotify={onNotify} />
+            <Suspense
+              fallback={
+                <div className="p-8 rounded-3xl apple-glass flex flex-col items-center gap-3">
+                  <i className="bi bi-bar-chart-fill text-2xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                  <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">A abrir o painel…</p>
+                </div>
+              }
+            >
+              <EpidemiologyView isOnline={isOnline} onNotify={onNotify} />
+            </Suspense>
           )}
         </main>
       </div>
 
-      {/* Barra inferior flutuante estilo iOS (apenas para ecrãs móveis) */}
+      {/* Barra inferior nativa sólida (apenas telemóvel) — Fase 5 */}
       <nav
         aria-label="Navegação móvel"
-        className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full apple-glass-elevated px-2 py-1.5 grid grid-cols-5 gap-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bottom-nav-nativa grid grid-cols-5 gap-1"
       >
         {navItems.map(([id, icon, label]) => {
           const active = activeView === id;
@@ -1626,48 +1677,21 @@ export function DashboardView({
             <button
               key={id}
               type="button"
-              onClick={() => setActiveView(id)}
-              className={`flex flex-col items-center justify-center py-1.5 rounded-full transition ${
+              onClick={() => { void vibrar(); setActiveView(id); }}
+              aria-current={active ? 'page' : undefined}
+              className={`nav-item ${
                 active
-                  ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
+                  ? 'text-[#14532d] dark:text-[#80DA91]'
                   : 'text-[#3F493F] dark:text-[#BECABC]'
               }`}
             >
-              <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                {icon}
-              </span>
-              <span className="text-[10px] font-semibold mt-0.5 leading-none">{label}</span>
+              <i className={`bi ${icon} text-[22px]`} aria-hidden="true"></i>
+              <span className="nav-label">{label}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Janela modal com instruções de instalação PWA para Safari no iPhone/iPad */}
-      {showIOSInstallModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ios-install-title"
-        >
-          <div className="w-full max-w-sm rounded-3xl apple-glass-elevated p-6 flex flex-col gap-3">
-            <h3 id="ios-install-title" className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB]">
-              Instalar AgroDoença no iPhone/iPad
-            </h3>
-            <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-              1. Toque no ícone <strong>Partilhar</strong> na barra do Safari.<br />
-              2. Deslize e toque em <strong>Adicionar ao ecrã principal</strong>.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowIOSInstallModal(false)}
-              className="mt-1 w-full py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-sm font-semibold"
-            >
-              Fechar
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

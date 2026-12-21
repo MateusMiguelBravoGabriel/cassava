@@ -1,17 +1,39 @@
-# cassava
-## Estado do plano faseado (atualizado)
+# cassava — AgroDoença
+
+Diagnóstico fitossanitário **offline-first** para **Milho** e **Mandioca** adaptado a **Angola** (escala de severidade 1–5 do IITA).
+
+- **APK Android (reengenharia 2.0):** `releases/AgroDoenca-debug.apk` na branch `refactor/android-offline-first` — Android 5.1+, app 100% offline (GPS nativo, voz nativa em português, modelos ONNX embutidos).
+- **Documentação completa:** `docs/ARQUITETURA.md`.
+
+## Reengenharia 2.0 (11 fases) — concluída
+
+| Fase | Entrega |
+|---|---|
+| 1 | Auditoria integral (todos os problemas confirmados com linhas de código) |
+| 2 | **Segurança do backend:** registo só agricultor, papel `administrador` protegido, produção exige `AGRODOENCA_SECRET_KEY`, validadores de dados na sincronização (UUID, confiança, lat/lon, severidade), rate limit 30/min, CORS restritivo, localização aproximada (±1,1 km) para anónimos — `tests/test_seguranca_backend.py` (22 testes) |
+| 3 | Android como produto principal (0 PWA, 0 recursos externos, permissões GPS no manifest) |
+| 4 | Redesign mobile: landing removida → modal "Sobre", React.lazy no Painel (bundle −44%), avisos de confiança baixa |
+| 5 | **Armazenamento local IndexedDB** (com migração automática do localStorage antigo) + sincronização sem localhost, em lotes de 100 com 5 tentativas + cópia de segurança/restauro `.json` |
+| 6 | **Matemática da triagem corrigida** (máx por pergunta respondida, "não sei" não conta, empate = inconclusivo) + fuga de memória da câmara resolvida |
+| 7 | **Pipeline de treino:** checkpoint na pasta do projeto (não `/tmp`), `--descongelar` corrigido, classe em falta = erro fatal, métricas CSV/JSON (precisão/revocação/F1/macro-F1/matriz de confusão) |
+| 8 | **GPS nativo** (`@capacitor/geolocation`) e **voz nativa** (`@capacitor-community/text-to-speech`) — corrige os 2 bugs de campo; acessibilidade 48px |
+| 9 | Desempenho: 7 dependências mortas removidas, ONNX a pedido (**bundle principal −54%**), script `clean` multiplataforma |
+| 10 | APK 2.0 compilada (Gradle 8.7 + JDK 21) e publicada |
+| 11 | Documentação atualizada (este ficheiro + `docs/ARQUITETURA.md`) |
+
+## Estado do plano faseado original (atualizado)
 
 - **Fase 1 — Concluída:** triagem guiada por questionário (Sistema Especialista) em `src/data/triagem.json` + `src/utils/screeningEngine.ts`, com escala de severidade 1–5 do IITA. Complementa o diagnóstico ONNX quando a inferência visual é incerta.
-- **Fase 2 — Concluída:** botão **"Ouvir recomendação"** (Web Speech API, português) no resultado do diagnóstico e na triagem guiada (`src/utils/tts.ts`).
+- **Fase 2 — Concluída:** botão **"Ouvir recomendação"** em português — no APK usa o motor de TTS **nativo do Android** (`@capacitor-community/text-to-speech`, funciona offline); no navegador usa Web Speech API como fallback (`src/utils/tts.ts`).
 - **Fase 3 — Concluída:** sincronização inteligente com o servidor central:
   - Backend (`agrodoenca.py`): tabelas `users` e `diagnosticos_sync`; endpoints `POST /api/auth/register`, `POST /api/auth/login` (JWT + PBKDF2), `GET /api/auth/me`, `POST /api/diagnostics/sync` (batch idempotente por UUID do dispositivo) e `GET /api/diagnostics/stats` (agregação por província/município/cultura/doença + evolução mensal).
-  - Frontend: `src/utils/syncService.ts`, cartão de Sessão & Sincronização (`src/components/SyncCard.tsx`) e Background Sync automático ao recuperar a ligação (`navigator.onLine`).
-  - **Sem obrigação de login:** a app é offline-first e o login é opcional — `POST /api/diagnostics/sync`, `GET /api/diagnostics/stats` e `GET /api/diagnostics/geo` funcionam sem autenticação (o Painel Epidemiológico está aberto a todos, útil em campo com pouca cobertura de internet). O registo/login JWT mantém-se disponível para quem quiser identificar os contributos.
+  - Frontend: `src/utils/syncService.ts`, cartão de Sincronização (`src/components/SyncCard.tsx`) e Background Sync automático ao recuperar a ligação (`navigator.onLine`).
+  - **Sem login:** a app é offline-first e não tem conta nem autenticação no frontend — `POST /api/diagnostics/sync`, `GET /api/diagnostics/stats` e `GET /api/diagnostics/geo` funcionam sem sessão (o Painel Epidemiológico está aberto a todos, útil em campo com pouca cobertura de internet). Os endpoints `/api/auth/*` mantêm-se no backend para uso administrativo futuro.
 - **Fase 4 — Concluída:** painel epidemiológico para técnicos em campo (acesso restrito a `extensionista` e `administrador`, definido no login):
   - Backend (`agrodoenca.py`): endpoint `GET /api/diagnostics/geo` — devolve até 5000 registos georreferenciados (lat/lng, cultura, doença, severidade, província, município) para o mapa de calor.
   - Frontend (`src/components/EpidemiologyView.tsx`): KPIs (total de diagnósticos, doença mais prevalente, província mais afetada, incidência média), mapa Leaflet com `CircleMarker` (tiles OpenStreetMap, requer internet), gráficos Recharts (evolução mensal e distribuição por patologia), filtros por província/cultura/período e exportação CSV (UTF-8 com BOM, separado por `;`) e PDF (via impressão).
   - Novas dependências: `react-leaflet`, `leaflet`, `recharts`.
-- **App Android — Concluída:** APK debug gerado com Capacitor 6 (`android/`), disponível em `releases/AgroDoenca-debug.apk` (instalável direto no telemóvel, Android 5.1+). Documentação completa do sistema em `docs/ARQUITETURA.md`.
+- **App Android nativa — Concluída:** APK gerada com Capacitor 6 (`appId com.agrodoenca.app`), sem PWA, ícones bootstrap-icons locais (offline), StatusBar verde sólida e layout nativo (430px, bottom-nav sólida, Haptics). Disponível em `releases/AgroDoenca-debug.apk` (instalável direto no telemóvel, Android 5.1+). Build automático no GitHub Actions (`.github/workflows/build-apk.yml`). Documentação completa do sistema em `docs/ARQUITETURA.md`.
 - **Fase 5 — Concluída (modelos treinados e substituídos):**
   - Modelos ONNX retreinados e substituídos em `public/modelo_mandioca.onnx` e `public/modelo_milho.onnx`.
   - Dados: mandioca — iCassava 2019 (Kaggle/Uganda, 1000 imgs/classe em cbb, cbsd, cgm, cmd, healthy); milho — PlantVillage (queima_norte, ferrugem_comum, cercosporiose, healthy). A pseudo-classe `unknown` foi treinada com fotos da outra cultura (600+ imgs) para rejeitar folhas fora de escopo.
@@ -27,9 +49,16 @@ O chat agronómico usa recuperação BM25 sobre uma base de conhecimento fragmen
 - `src/utils/offlineChat.ts`: os 42 guias locais continuam a complementar a resposta.
 - `contextoParaModelo()` devolve o contexto recuperado pronto para aumentar um prompt de LLM online (ex.: Gemini), quando o dispositivo tiver internet.
 
-### Variáveis de ambiente do backend
+### Variáveis de ambiente
 
 ```
+# Backend (agrodoenca.py)
+AGRODOENCA_ENV=producao                     # produção exige chave forte (RuntimeError sem ela)
 AGRODOENCA_SECRET_KEY=chave-secreta-forte   # obrigatória em produção
 AGRODOENCA_TOKEN_MIN=1440                   # validade do token JWT (minutos)
+AGRODOENCA_CORS_ORIGINS=https://o-seu-dominio  # origens extra do CORS (opcional)
+
+# Frontend (build) — ver .env.example
+VITE_API_URL=                               # VAZIO por omissão = app 100% offline;
+                                            # preencher com o URL do servidor central para sincronizar
 ```

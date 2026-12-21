@@ -36,15 +36,36 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
   const [stats, setStats] = useState<StatsEpidemiologicas | null>(null);
   const [pontos, setPontos] = useState<PontoGeo[]>([]);
   const [aCarregar, setACarregar] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  // 'semConexao' = estamos a mostrar dados guardados no telefone porque não há rede/backend
+  const [semConexao, setSemConexao] = useState(false);
+  const [temCache, setTemCache] = useState(false);
   const [filtroProvincia, setFiltroProvincia] = useState('');
   const [filtroCultura, setFiltroCultura] = useState('');
   const [filtroPeriodo, setFiltroPeriodo] = useState<FiltroPeriodo>('todos');
 
+  // Cache local (Fase 7 — offline-first): stats e focos guardados no telefone
+  const lerCache = useCallback((): {stats: StatsEpidemiologicas; pontos: PontoGeo[]} | null => {
+    try {
+      const bruto = localStorage.getItem('agrodoenca_painel_cache');
+      return bruto ? JSON.parse(bruto) as {stats: StatsEpidemiologicas; pontos: PontoGeo[]} : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const carregar = useCallback(async () => {
-    if (!isOnline) return;
+    // Sem internet: mostrar imediatamente os dados guardados no telefone
+    if (!isOnline) {
+      const cache = lerCache();
+      if (cache) {
+        setStats(cache.stats);
+        setPontos(cache.pontos ?? []);
+        setTemCache(true);
+      }
+      setSemConexao(true);
+      return;
+    }
     setACarregar(true);
-    setErro(null);
     try {
       const [s, g] = await Promise.all([
         getStats(filtroProvincia || undefined, filtroCultura || undefined),
@@ -52,12 +73,24 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
       ]);
       setStats(s);
       setPontos(g.pontos);
-    } catch (ex) {
-      setErro(ex instanceof Error ? ex.message : 'Falha ao carregar dados.');
+      setSemConexao(false);
+      try {
+        localStorage.setItem('agrodoenca_painel_cache', JSON.stringify({stats: s, pontos: g.pontos}));
+      } catch { /* armazenamento cheio ou indisponível — ignorar silenciosamente */ }
+    } catch {
+      // Falha de rede/backend: NUNCA mostrar erro técnico em inglês ao agricultor.
+      // Usar a cache local guardada no telefone.
+      const cache = lerCache();
+      if (cache) {
+        setStats(cache.stats);
+        setPontos(cache.pontos ?? []);
+        setTemCache(true);
+      }
+      setSemConexao(true);
     } finally {
       setACarregar(false);
     }
-  }, [isOnline, filtroProvincia, filtroCultura]);
+  }, [isOnline, filtroProvincia, filtroCultura, lerCache]);
 
   useEffect(() => {
     void carregar();
@@ -212,24 +245,28 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
           </select>
         </div>
 
-        {erro && (
-          <p className="p-3 rounded-2xl bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/40 dark:text-[#FFDAD6] text-sm font-semibold">
-            {erro} — verifique se o backend está em execução e se tem internet.
-          </p>
+        {semConexao && (
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#1c231c] border border-[#e7ece5] dark:border-[#2a332a] shadow-sm flex items-start gap-3">
+            <i className="bi bi-wifi-off text-xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+            <p className="text-sm font-semibold text-[#181D18] dark:text-[#DFE4DB] leading-snug">
+              Sem conexão. A mostrar dados guardados no telefone.
+              {temCache ? '' : ' Ainda não há dados guardados — os totais aparecem a zero até haver conexão.'}
+            </p>
+          </div>
         )}
       </article>
 
       {kpis && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {([
-            ['Diagnósticos sincronizados', String(kpis.total), 'science'],
-            ['Doença mais prevalente', kpis.doencaTop, 'coronavirus'],
-            ['Província mais afetada', kpis.provinciaTop, 'location_on'],
-            ['Incidência média (IITA)', `${kpis.incidencia} / 5`, 'monitor_heart'],
+            ['Diagnósticos sincronizados', String(kpis.total), 'bi bi-cloud-check-fill'],
+            ['Doença mais prevalente', kpis.doencaTop, 'bi bi-virus'],
+            ['Província mais afetada', kpis.provinciaTop, 'bi bi-geo-alt-fill'],
+            ['Incidência média (IITA)', `${kpis.incidencia} / 5`, 'bi bi-heart-pulse-fill'],
           ] as const).map(([titulo, valor, icone]) => (
             <article key={titulo} className="p-4 sm:p-5 rounded-3xl apple-glass flex flex-col gap-2">
               <div className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">{icone}</span>
+                <i className={`bi ${icone} text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
                 <span className="text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC] uppercase tracking-wide">{titulo}</span>
               </div>
               <span className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">{valor}</span>

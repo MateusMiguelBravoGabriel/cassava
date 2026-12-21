@@ -19,11 +19,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # Diretórios principais e arquivos estáticos partilhados com o Capacitor (www/)
 BASE_DIR = Path(__file__).resolve().parent
@@ -139,13 +139,123 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# CORS restritivo (Fase 2, 8.6): por defeito apenas as origens conhecidas.
+# Configurar em produção com AGRODOENCA_CORS_ORIGINS (separadas por vírgula).
+_origens_padrao = [
+    "https://localhost",        # WebView Capacitor Android (androidScheme https)
+    "capacitor://localhost",    # WebView Capacitor iOS
+    "http://localhost:3000",    # dev Vite
+    "http://localhost:5173",    # dev Vite alternativo
+    "http://localhost:8000",    # mesma origem do servidor (docs em /docs)
+]
+_origins_env = os.environ.get("AGRODOENCA_CORS_ORIGINS", "").strip()
+_origens = [o.strip() for o in _origins_env.split(",") if o.strip()] or _origens_padrao
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_origens,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+import hashlib
+import hmac
+import secrets
+from datetime import timedelta
+
+import jwt
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+AMBIENTE = os.environ.get("AGRODOENCA_ENV", "desenvolvimento").strip().lower()
+SECRET_KEY = os.environ.get("AGRODOENCA_SECRET_KEY", "").strip()
+ALGORITMO_JWT = "HS256"
+# Segurança JWT (Fase 2, 8.2): em produção a chave TEM de vir do ambiente e ser forte.
+# Fallback inseguro apenas existe em desenvolvimento — em produção a app recusa-se a arrancar.
+if AMBIENTE == "producao":
+    if not SECRET_KEY or len(SECRET_KEY) < 32 or SECRET_KEY.startswith("trocar-em-producao"):
+        raise RuntimeError(
+            "AGRODOENCA_SECRET_KEY ausente ou insegura em produção. "
+            "Defina uma chave aleatória com ≥32 caracteres (ex.: python3 -c \"import secrets; print(secrets.token_hex(32))\")."
+        )
+else:
+    SECRET_KEY = SECRET_KEY or "chave-de-desenvolvimento-apenas-nao-usar-em-producao"
+ALGORITMO_JWT = ALGORITMO_JWT
+EXPIRACAO_TOKEN_MINUTOS = int(os.environ.get("AGRODOENCA_TOKEN_MIN", "1440"))
+ITERACOES_PBKDF2 = 260_000
+
+bearer_esquema = HTTPBearer(auto_error=False)
+
+
+
+def hash_senha(password: str) -> str:
+    """Hash de palavra-passe com PBKDF2 (sem dependências nativas)."""
+    sal = secrets.token_hex(16)
+    derivada = hashlib.pbkdf2_hmac("sha256", password.encode(), sal.encode(), ITERACOES_PBKDF2)
+    return f"pbkdf2_sha256${ITERACOES_PBKDF2}${sal}${derivada.hex()}"
+
+
+def verificar_senha(password: str, armazenada: str) -> bool:
+    try:
+        _, iteracoes, sal, hex_hash = armazenada.split("$")
+        derivada = hashlib.pbkdf2_hmac("sha256", password.encode(), sal.encode(), int(iteracoes))
+        return hmac.compare_digest(derivada.hex(), hex_hash)
+    except (ValueError, TypeError):
+        return False
+
+
+def criar_token(user_id: int, email: str, papel: str) -> str:
+    payload = {
+        "sub": str(user_id),
+        "email": email,
+        "papel": papel,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=EXPIRACAO_TOKEN_MINUTOS),
+    }
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITMO_JWT)
+
+
+def utilizador_atual(
+    credenciais: Optional[HTTPAuthorizationCredentials] = Depends(bearer_esquema),
+) -> Dict[str, Any]:
+    """Dependência FastAPI: valida o token Bearer e devolve os dados do utilizador."""
+    if credenciais is None:
+        raise HTTPException(status_code=401, detail="Autenticação obrigatória.")
+    try:
+        payload = jwt.decode(credenciais.credentials, SECRET_KEY, algorithms=[ALGORITMO_JWT])
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Token inválido ou expirado.")
+    return {"id": int(payload.get("sub", "0")), "email": payload.get("email"), "papel": payload.get("papel")}
+
+# ---------------------------------------------------------------------------
+# Autorização administrativa e proteção anti-spam (Fase 2, 8.1/8.3/8.4)
+# ---------------------------------------------------------------------------
+def admin_atual(user: Dict[str, Any] = Depends(utilizador_atual)) -> Dict[str, Any]:
+    """Dependência FastAPI: exige papel 'administrador' (Fase 2, 8.1/8.3)."""
+    if user.get("papel") != "administrador":
+        raise HTTPException(status_code=403, detail="Acesso restrito a administradores.")
+    return user
+
+
+# ---------------------------------------------------------------------------
+# Proteção anti-spam (Fase 2, 8.4): janela deslizante em memória por IP.
+# Leve e sem dependências externas — suficiente para um servidor central pequeno.
+# ---------------------------------------------------------------------------
+from collections import defaultdict, deque
+from time import monotonic
+
+_JANELA_PEDIDOS: Dict[str, deque] = defaultdict(deque)
+LIMITE_PEDIDOS = 30       # pedidos por janela
+JANELA_SEGUNDOS = 60.0
+
+def verificar_taxa(chave: str) -> None:
+    agora = monotonic()
+    fila = _JANELA_PEDIDOS[chave]
+    while fila and agora - fila[0] > JANELA_SEGUNDOS:
+        fila.popleft()
+    if len(fila) >= LIMITE_PEDIDOS:
+        raise HTTPException(status_code=429, detail="Demasiados pedidos. Tente novamente dentro de um minuto.")
+    fila.append(agora)
+
 
 
 # ---------------------------------------------------------------------------
@@ -357,8 +467,15 @@ def get_base_agronomica(cultura: Optional[str] = Query(default=None)) -> Dict[st
 
 
 @app.post("/api/base-agronomica")
-def add_base_agronomica(entry: AgroEntryCreate) -> Dict[str, Any]:
-    """Adiciona um novo guia agronômico validado ao ficheiro JSON local."""
+def add_base_agronomica(
+    entry: AgroEntryCreate,
+    admin: Dict[str, Any] = Depends(admin_atual),
+) -> Dict[str, Any]:
+    """Adiciona um novo guia agronômico validado ao ficheiro JSON local.
+
+    Fase 2, 8.3: alteração da base agronómica exige autenticação JWT e papel
+    de administrador (antes qualquer pessoa podia escrever).
+    """
     data = load_json_safe(AGRO_BASE_PATH, [])
     if not isinstance(data, list):
         data = []
@@ -802,60 +919,6 @@ def calcular_clima_risco_get(
 # ---------------------------------------------------------------------------
 # Autenticação JWT e Sincronização Central (Fase 3 do plano de desenvolvimento)
 # ---------------------------------------------------------------------------
-import hashlib
-import hmac
-import secrets
-from datetime import timedelta
-
-import jwt
-from fastapi import Depends
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-
-SECRET_KEY = os.environ.get("AGRODOENCA_SECRET_KEY", "trocar-em-producao-chave-secreta-forte")
-ALGORITMO_JWT = "HS256"
-EXPIRACAO_TOKEN_MINUTOS = int(os.environ.get("AGRODOENCA_TOKEN_MIN", "1440"))
-ITERACOES_PBKDF2 = 260_000
-
-bearer_esquema = HTTPBearer(auto_error=False)
-
-
-def hash_senha(password: str) -> str:
-    """Hash de palavra-passe com PBKDF2 (sem dependências nativas)."""
-    sal = secrets.token_hex(16)
-    derivada = hashlib.pbkdf2_hmac("sha256", password.encode(), sal.encode(), ITERACOES_PBKDF2)
-    return f"pbkdf2_sha256${ITERACOES_PBKDF2}${sal}${derivada.hex()}"
-
-
-def verificar_senha(password: str, armazenada: str) -> bool:
-    try:
-        _, iteracoes, sal, hex_hash = armazenada.split("$")
-        derivada = hashlib.pbkdf2_hmac("sha256", password.encode(), sal.encode(), int(iteracoes))
-        return hmac.compare_digest(derivada.hex(), hex_hash)
-    except (ValueError, TypeError):
-        return False
-
-
-def criar_token(user_id: int, email: str, papel: str) -> str:
-    payload = {
-        "sub": str(user_id),
-        "email": email,
-        "papel": papel,
-        "exp": datetime.now(timezone.utc) + timedelta(minutes=EXPIRACAO_TOKEN_MINUTOS),
-    }
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITMO_JWT)
-
-
-def utilizador_atual(
-    credenciais: Optional[HTTPAuthorizationCredentials] = Depends(bearer_esquema),
-) -> Dict[str, Any]:
-    """Dependência FastAPI: valida o token Bearer e devolve os dados do utilizador."""
-    if credenciais is None:
-        raise HTTPException(status_code=401, detail="Autenticação obrigatória.")
-    try:
-        payload = jwt.decode(credenciais.credentials, SECRET_KEY, algorithms=[ALGORITMO_JWT])
-    except jwt.PyJWTError:
-        raise HTTPException(status_code=401, detail="Token inválido ou expirado.")
-    return {"id": int(payload.get("sub", "0")), "email": payload.get("email"), "papel": payload.get("papel")}
 
 
 class RegistoUser(BaseModel):
@@ -870,27 +933,120 @@ class LoginIn(BaseModel):
     password: str
 
 
-class SyncRegistoIn(BaseModel):
-    id: str
-    data: str
-    cultura: str
-    doenca: str
-    confianca: Optional[float] = None
-    severidade: Optional[int] = Field(default=None, ge=1, le=5)
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    provincia: Optional[str] = None
-    municipio: Optional[str] = None
-    origem: Optional[str] = None
+def _classes_conhecidas() -> set:
+    """Conjunto de doenças válidas: ids e nomes de classes_campo.json + 'inconclusivo' (triagem)."""
+    try:
+        config = json.loads(CLASSES_PATH.read_text(encoding="utf-8"))
+        vals = set()
+        for cult in config.get("culturas", {}).values():
+            for c in cult.get("classes", []):
+                vals.add(str(c.get("id", "")).lower())
+                vals.add(str(c.get("nome", "")).lower())
+        vals.add("inconclusivo")
+        return vals
+    except Exception:
+        return set()
 
+_DOENCAS_VALIDAS = _classes_conhecidas()
+CULTURAS_VALIDAS = {"mandioca", "milho"}
+MAX_REGISTOS_POR_LOTE = 200
+
+def _validar_uuid(valor: str) -> str:
+    import uuid as _uuid
+    try:
+        return str(_uuid.UUID(valor))
+    except (ValueError, AttributeError, TypeError):
+        raise ValueError("id tem de ser um UUID válido")
+
+def _validar_data_iso(valor: str) -> str:
+    from datetime import datetime as _dt
+    try:
+        _dt.fromisoformat(valor.replace("Z", "+00:00"))
+        return valor
+    except ValueError:
+        raise ValueError("data tem de ser ISO 8601 (ex.: 2025-01-31T12:00:00Z)")
+
+class SyncRegistoIn(BaseModel):
+    id: str = Field(min_length=36, max_length=36)
+    data: str = Field(min_length=10, max_length=40)
+    cultura: str = Field(min_length=3, max_length=20)
+    doenca: str = Field(min_length=2, max_length=100)
+    confianca: Optional[float] = Field(default=None, ge=0, le=1)
+    severidade: Optional[int] = Field(default=None, ge=1, le=5)
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+    provincia: Optional[str] = Field(default=None, max_length=100)
+    municipio: Optional[str] = Field(default=None, max_length=100)
+    origem: Optional[str] = Field(default=None, max_length=50)
+
+    @field_validator("id")
+    @classmethod
+    def _v_id(cls, v: str) -> str:
+        return _validar_uuid(v)
+
+    @field_validator("data")
+    @classmethod
+    def _v_data(cls, v: str) -> str:
+        return _validar_data_iso(v)
+
+    @field_validator("cultura")
+    @classmethod
+    def _v_cultura(cls, v: str) -> str:
+        v_norm = v.strip().lower()
+        if v_norm not in CULTURAS_VALIDAS:
+            raise ValueError(f"cultura inválida: {v!r}")
+        return v_norm
+
+    @field_validator("doenca")
+    @classmethod
+    def _v_doenca(cls, v: str) -> str:
+        if _DOENCAS_VALIDAS and v.strip().lower() not in _DOENCAS_VALIDAS:
+            raise ValueError(f"doenca desconhecida: {v!r}")
+        return v.strip()
 
 class SyncIn(BaseModel):
-    registos: List[SyncRegistoIn]
+    registos: List[SyncRegistoIn] = Field(max_length=MAX_REGISTOS_POR_LOTE)
 
 
 @app.post("/api/auth/register")
 def registar_user(dados: RegistoUser) -> Dict[str, Any]:
-    """Cria conta de agricultor/extensionista/administrador com palavra-passe hashed (PBKDF2)."""
+    """Registo público (Fase 2, 8.1): cria SEMPRE conta de agricultor.
+
+    A escolha do papel no registo público foi removida (elevação de privilégios).
+    Contas de extensionista/administrador são criadas apenas por um administrador,
+    via POST /api/admin/utilizadores (protegido por token JWT de administrador).
+    """
+    if dados.papel != "agricultor":
+        raise HTTPException(
+            status_code=403,
+            detail="O registo público cria apenas contas de agricultor. Contacte um administrador.",
+        )
+    with get_db() as conn:
+        existente = conn.execute("SELECT id FROM users WHERE email = ?", (dados.email.lower(),)).fetchone()
+        if existente:
+            raise HTTPException(status_code=409, detail="Já existe conta com este email.")
+        cur = conn.execute(
+            "INSERT INTO users (nome, email, senha_hash, papel, criado_em) VALUES (?, ?, ?, ?, ?)",
+            (
+                dados.nome,
+                dados.email.lower(),
+                hash_senha(dados.password),
+                dados.papel,
+                datetime.now(timezone.utc).isoformat(),
+            ),
+        )
+        conn.commit()
+        user_id = cur.lastrowid
+    token = criar_token(user_id, dados.email.lower(), dados.papel)
+    return {"access_token": token, "token_type": "bearer", "nome": dados.nome, "papel": dados.papel}
+
+
+@app.post("/api/admin/utilizadores")
+def criar_utilizador_admin(
+    dados: RegistoUser,
+    admin: Dict[str, Any] = Depends(admin_atual),
+) -> Dict[str, Any]:
+    """Criação de extensionistas/administradores (Fase 2, 8.1) — exige JWT de administrador."""
     if dados.papel not in {"agricultor", "extensionista", "administrador"}:
         raise HTTPException(status_code=422, detail="Papel inválido.")
     with get_db() as conn:
@@ -910,7 +1066,7 @@ def registar_user(dados: RegistoUser) -> Dict[str, Any]:
         conn.commit()
         user_id = cur.lastrowid
     token = criar_token(user_id, dados.email.lower(), dados.papel)
-    return {"access_token": token, "token_type": "bearer", "nome": dados.nome, "papel": dados.papel}
+    return {"ok": True, "criado_por": admin.get("email"), "id": user_id, "email": dados.email.lower(), "papel": dados.papel}
 
 
 @app.post("/api/auth/login")
@@ -935,12 +1091,16 @@ def me(user: Dict[str, Any] = Depends(utilizador_atual)) -> Dict[str, Any]:
 
 
 @app.post("/api/diagnostics/sync")
-def sync_diagnosticos(payload: SyncIn) -> Dict[str, Any]:
+def sync_diagnosticos(payload: SyncIn, request: Request) -> Dict[str, Any]:
     """Receção em lote (batch) de diagnósticos recolhidos offline no frontend.
 
     O id é o UUID gerado no dispositivo, tornando a operação idempotente:
     reenvios do background sync não criam duplicados.
+    Validação reforçada (Fase 2, 8.4): UUID, data ISO, cultura, doença conhecida,
+    confiança 0–1, severidade 1–5, coordenadas nos intervalos geográficos,
+    máximo de 200 registos por lote e limite de pedidos por minuto.
     """
+    verificar_taxa(f"sync:{request.client.host if request.client else 'desconhecido'}")
     ids_ok: List[str] = []
     duplicados: List[str] = []
     with get_db() as conn:
@@ -1028,8 +1188,25 @@ def stats_diagnosticos(
 @app.get("/api/diagnostics/geo")
 def geo_diagnosticos(
     db_limit: int = Query(default=5000, ge=1, le=20000),
+    credenciais: Optional[HTTPAuthorizationCredentials] = Depends(bearer_esquema),
 ) -> Dict[str, Any]:
-    """Registos georreferenciados para o mapa de calor do painel epidemiológico (Fase 4)."""
+    """Registos georreferenciados para o mapa de calor do painel epidemiológico (Fase 4).
+
+    Privacidade (Fase 2, 8.5): as coordenadas exatas dos agricultores nunca são
+    públicas. Utilizadores anónimos recebem pontos aproximados (arredondados a
+    ~0,01° ≈ 1,1 km, suficiente para mapa de calor) e limitados a 1000.
+    Extensionistas/administradores autenticados recebem as coordenadas exatas.
+    """
+    papel = None
+    if credenciais is not None:
+        try:
+            payload = jwt.decode(credenciais.credentials, SECRET_KEY, algorithms=[ALGORITMO_JWT])
+            papel = payload.get("papel")
+        except jwt.PyJWTError:
+            papel = None
+    tecnico = papel in {"extensionista", "administrador"}
+    limite = db_limit if tecnico else min(db_limit, 1000)
+
     with get_db() as conn:
         rows = conn.execute(
             """
@@ -1039,10 +1216,17 @@ def geo_diagnosticos(
             ORDER BY criado_em DESC
             LIMIT ?
             """,
-            (db_limit,),
+            (limite,),
         ).fetchall()
+    def _latlng(r):
+        if tecnico:
+            return r["latitude"], r["longitude"]
+        # Aproximação a ~1,1 km para o público (privacidade do agricultor)
+        return round(r["latitude"], 2), round(r["longitude"], 2)
+
     return {
         "ok": True,
+        "aproximado": not tecnico,
         "pontos": [
             {
                 "id": r["id"],
@@ -1050,8 +1234,8 @@ def geo_diagnosticos(
                 "cultura": r["cultura"],
                 "doenca": r["doenca"],
                 "severidade": r["severidade"],
-                "lat": r["latitude"],
-                "lng": r["longitude"],
+                "lat": _latlng(r)[0],
+                "lng": _latlng(r)[1],
                 "provincia": r["provincia"],
                 "municipio": r["municipio"],
             }

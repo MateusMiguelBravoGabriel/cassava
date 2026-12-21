@@ -2,3 +2,4 @@ torch>=2.1
 torchvision>=0.16
 pillow>=10.0
 onnx>=1.15
+onnxscript>=0.1  # exigido pelo exportador ONNX do torch 2.5+ (Fase 7)
