@@ -46,7 +46,8 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
       return;
     }
     if (!resultado) return;
-    const ok = falar(textoVozTriagem(resultado, severidade));
+    // Fase 8: no fim da leitura o botão volta ao estado "Ouvir" automaticamente
+    const ok = falar(textoVozTriagem(resultado, severidade), () => setAFalar(false));
     setAFalar(ok);
   }
 
@@ -110,7 +111,7 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
               <button
                 type="button"
                 onClick={alternarVoz}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full apple-pill-btn text-xs font-semibold"
               >
                 <i className={`bi ${aFalar ? 'bi-stop-circle-fill' : 'bi-volume-up-fill'} text-sm text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
                 <span>{aFalar ? 'Parar leitura' : 'Ouvir recomendação'}</span>
@@ -118,7 +119,7 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
               <button
                 type="button"
                 onClick={() => onConfirm(resultado, severidade)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold"
               >
                 <i className="bi bi-bookmark-plus text-sm" aria-hidden="true"></i>
                 <span>Guardar no histórico</span>

@@ -15,6 +15,7 @@ import {SyncCard} from './SyncCard';
 const EpidemiologyView = lazy(() => import('./EpidemiologyView').then((m) => ({default: m.EpidemiologyView})));
 import {consultarChatRag, guiasComplementares} from '../utils/ragEngine';
 import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
+import {obterLocalizacao, ErroGps} from '../utils/gps';
 import {marcarSincronizados, syncPending} from '../utils/syncService';
 import {
   carregarHistorico,
@@ -135,6 +136,7 @@ export function DashboardView({
   const [locSearch, setLocSearch] = useState('');
   const [locName, setLocName] = useState('Malanje, Angola');
   const [coords, setCoords] = useState({lat: -9.54, lon: 16.341});
+  const [aLocalizar, setALocalizar] = useState(false); // GPS em leitura (Fase 8)
 
   // Estado do diagnóstico visual (começa limpo, aguardando foto real da folha)
   const [leafImgSrc, setLeafImgSrc] = useState<string | null>(null);
@@ -632,22 +634,26 @@ export function DashboardView({
   };
 
   // Captura as coordenadas GPS atuais do dispositivo para associar aos registos e clima
-  const handleGpsClick = () => {
-    if (!navigator.geolocation) {
-      onNotify('GPS indisponível neste dispositivo.');
-      return;
+  // FASE 8: usa o plugin NATIVO @capacitor/geolocation — o navigator.geolocation
+  // da web não disparava o prompt de permissão dentro do WebView Android,
+  // e por isso o GPS nunca marcava a localização no APK.
+  const handleGpsClick = async () => {
+    if (aLocalizar) return;
+    setALocalizar(true);
+    try {
+      const pos = await obterLocalizacao();
+      setCoords({lat: pos.lat, lon: pos.lon});
+      setLocName('Posição GPS');
+      onNotify(
+        pos.precisaoMetros != null
+          ? `📍 Localização atualizada (precisão ±${Math.round(pos.precisaoMetros)} m).`
+          : '📍 Coordenadas GPS atualizadas.',
+      );
+    } catch (ex) {
+      onNotify(ex instanceof ErroGps ? ex.message : 'Não foi possível obter o GPS agora.');
+    } finally {
+      setALocalizar(false);
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: Number(pos.coords.latitude.toFixed(4)),
-          lon: Number(pos.coords.longitude.toFixed(4)),
-        });
-        setLocName('Posição GPS');
-        onNotify('Coordenadas GPS atualizadas.');
-      },
-      () => onNotify('Não foi possível obter GPS agora.')
-    );
   };
 
   // Pesquisa cidade via Open-Meteo Geocoding quando online ou define o nome localmente quando offline
@@ -715,7 +721,7 @@ export function DashboardView({
               onClick={onToggleTheme}
               title={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
               aria-label={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
-              className="w-9 h-9 rounded-full apple-pill-btn flex items-center justify-center text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition shrink-0"
+              className="w-12 h-12 rounded-full apple-pill-btn flex items-center justify-center text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition shrink-0"
             >
               <i className={`bi ${isDark ? 'bi-sun-fill' : 'bi-moon-stars-fill'} text-base`} aria-hidden="true"></i>
             </button>
@@ -835,7 +841,7 @@ export function DashboardView({
                       <div className="flex flex-wrap items-center justify-center gap-2.5">
                         <label
                           htmlFor="leaf-camera-react"
-                          className="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-md shadow-[#00602A]/20 hover:opacity-95 transition text-sm font-semibold"
+                          className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-md shadow-[#00602A]/20 hover:opacity-95 transition text-sm font-semibold"
                         >
                           <i className="bi bi-camera text-base" aria-hidden="true"></i>
                           <span>Tirar foto</span>
@@ -998,9 +1004,9 @@ export function DashboardView({
                                 <button
                                   type="button"
                                   onClick={() => falarRecomendacoes(topCls.nome, topCls.tipo, topCls.recomendacoes)}
-                                  title="Ouvir recomendação por voz"
+                                  title="Ouvir recomendação por voz (toque de novo para parar)"
                                   aria-label="Ouvir recomendação"
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
                                 >
                                   <i className="bi bi-volume-up-fill text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
                                   <span>Ouvir recomendação</span>
@@ -1407,10 +1413,11 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={handleGpsClick}
-                    className="inline-flex items-center gap-1 px-4 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]"
+                    disabled={aLocalizar}
+                    className="inline-flex items-center gap-1 px-4 py-2 min-h-[48px] rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB] disabled:opacity-60"
                   >
-                    <i className="bi bi-crosshair text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
-                    <span>GPS</span>
+                    <i className={`bi ${aLocalizar ? 'bi-arrow-repeat' : 'bi-crosshair'} text-sm text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
+                    <span>{aLocalizar ? 'A localizar…' : 'GPS'}</span>
                   </button>
                   {PRESET_LOCATIONS.map((loc) => (
                     <button
@@ -1596,10 +1603,11 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={handleGpsClick}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition"
+                    disabled={aLocalizar}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition disabled:opacity-60"
                   >
-                    <i className="bi bi-crosshair text-sm" aria-hidden="true"></i>
-                    <span>Capturar GPS atual</span>
+                    <i className={`bi ${aLocalizar ? 'bi-arrow-repeat' : 'bi-crosshair'} text-sm`} aria-hidden="true"></i>
+                    <span>{aLocalizar ? 'A localizar…' : 'Capturar GPS atual'}</span>
                   </button>
                 </header>
 

@@ -60,7 +60,7 @@ export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCard
           type="button"
           onClick={sincronizar}
           disabled={aSincronizar || !isOnline || pendentes === 0}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold disabled:opacity-50"
         >
           <i className="bi bi-cloud-arrow-up-fill text-sm" aria-hidden="true"></i>
           <span>{aSincronizar ? 'A sincronizar…' : 'Sincronizar agora'}</span>
