@@ -77,7 +77,7 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
                 {resultado.doenca.vetor ? ` · Transmissão: ${resultado.doenca.vetor}` : ''}
               </p>
               <p className="text-xs font-mono text-[#3F493F] dark:text-[#BECABC]">
-                Confiança: {(resultado.confianca * 100).toFixed(0)}%
+                Compatibilidade com os sintomas: {(resultado.confianca * 100).toFixed(0)}%
               </p>
             </div>
 

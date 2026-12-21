@@ -188,6 +188,7 @@ export function DashboardView({
   const imgRef = useRef<HTMLImageElement | null>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
   const inputBackupRef = useRef<HTMLInputElement | null>(null);
+  const leafUrlRef = useRef<string | null>(null); // URL de blob da foto atual (libertado ao trocar/limpar)
 
   // Verifica disponibilidade do modelo .onnx sempre que a cultura muda
   useEffect(() => {
@@ -303,14 +304,25 @@ export function DashboardView({
   };
 
   // Lê foto da câmara ou galeria para pré-visualização e inferência
+  // FASE 6: liberta o URL do blob anterior — sem isto, cada foto ficava
+  // retida na memória do WebView até a app fechar (fuga de memória).
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
-    setLeafImgSrc(URL.createObjectURL(file));
+    if (leafUrlRef.current) {
+      URL.revokeObjectURL(leafUrlRef.current);
+    }
+    const url = URL.createObjectURL(file);
+    leafUrlRef.current = url;
+    setLeafImgSrc(url);
   };
 
   // Limpa a fotografia atual para permitir nova captura em campo
   const handleClearPhoto = () => {
+    if (leafUrlRef.current) {
+      URL.revokeObjectURL(leafUrlRef.current);
+      leafUrlRef.current = null;
+    }
     setLeafImgSrc(null);
     setDiagnosis(null);
     setShowPreprocessed(false);

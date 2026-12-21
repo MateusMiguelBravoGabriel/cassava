@@ -311,7 +311,8 @@ function softmax(logits: number[]): number[] {
 // Verifica se o ficheiro modelo_<cultura>.onnx existe na pasta pública sem erro HTML
 export async function checkOnnxModelAvailable(crop: CropId): Promise<boolean> {
   if (sessionCache[crop]) return true;
-  const modelPath = `/modelo_${crop}.onnx`;
+  // Caminho RELATIVO — compatível com base: './' do Vite e com o WebView Capacitor
+  const modelPath = `modelo_${crop}.onnx`;
   try {
     const res = await fetch(modelPath, {method: 'HEAD'});
     const contentType = res.headers.get('content-type') || '';
@@ -367,7 +368,7 @@ async function getOrCreateSession(crop: CropId): Promise<ort.InferenceSession | 
   if (!available) return null;
 
   try {
-    const session = await ort.InferenceSession.create(`/modelo_${crop}.onnx`, {
+    const session = await ort.InferenceSession.create(`modelo_${crop}.onnx`, {
       executionProviders: ['wasm'],
     });
     sessionCache[crop] = session;
@@ -548,7 +549,7 @@ export async function runFieldDiagnosis(
 
   if (!usedOnnx && top1.cls.id !== 'healthy') {
     isUncertain = true;
-    uncertaintyReason = `Pré-triagem visual sem modelo modelo_${crop}.onnx carregado. Carregue o .onnx ou confirme sintomas no Chat para evitar confusão entre doenças semelhantes.`;
+    uncertaintyReason = `Pré-triagem visual sem modelo modelo_${crop}.onnx carregado. Carregue o ficheiro .onnx ou confirme os sintomas no Chat para evitar confusão entre doenças semelhantes.`;
   } else if (usedOnnx && (top1.prob < 60 || margin < 15)) {
     isUncertain = true;
     uncertaintyReason = `Margem estreita entre "${top1.cls.nome}" (${top1.prob.toFixed(1)}%) e "${top2?.cls.nome}" (${(top2?.prob ?? 0).toFixed(1)}%). Repita a foto mais próxima ou confirme no Chat.`;
