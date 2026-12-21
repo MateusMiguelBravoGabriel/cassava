@@ -10,6 +10,10 @@ export function mensagemAmigavel(erro: unknown): string {
   if (baixo.includes('failed to fetch') || baixo.includes('networkerror') || baixo.includes('network request failed')) {
     return 'Sem conexão. Os diagnósticos ficam guardados no telefone e são enviados quando houver internet.';
   }
+  // Mensagens já amigáveis produzidas pela própria app (ex.: servidor não configurado)
+  if (baixo.includes('guardados no telefone') || baixo.includes('sem internet')) {
+    return bruto;
+  }
   if (baixo.includes('timeout') || baixo.includes('aborted')) {
     return 'A ligação demorou demasiado. Tente novamente quando tiver melhor sinal.';
   }

@@ -16,6 +16,13 @@ const EpidemiologyView = lazy(() => import('./EpidemiologyView').then((m) => ({d
 import {consultarChatRag, guiasComplementares} from '../utils/ragEngine';
 import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
 import {marcarSincronizados, syncPending} from '../utils/syncService';
+import {
+  carregarHistorico,
+  guardarHistorico,
+  exportarBackup,
+  validarBackup,
+  fundirBackup,
+} from '../utils/armazenamento';
 import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
@@ -139,15 +146,9 @@ export function DashboardView({
   // Triagem guiada (questionário especialista) e estado da leitura por voz
   const [showScreening, setShowScreening] = useState(false);
 
-  // Histórico real refinado
-  const [history, setHistory] = useState<HistoryRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem('agrodoenca_historico_v1');
-      return saved ? (JSON.parse(saved) as HistoryRecord[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Histórico real — agora durável no IndexedDB (Fase 5), carregado de forma assíncrona
+  const [history, setHistory] = useState<HistoryRecord[]>([]);
+  const [historicoPronto, setHistoricoPronto] = useState(false);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('todos');
   const [historySearch, setHistorySearch] = useState('');
   const [confirmClearAll, setConfirmClearAll] = useState(false);
@@ -186,6 +187,7 @@ export function DashboardView({
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
+  const inputBackupRef = useRef<HTMLInputElement | null>(null);
 
   // Verifica disponibilidade do modelo .onnx sempre que a cultura muda
   useEffect(() => {
@@ -315,19 +317,10 @@ export function DashboardView({
     setTalhaoNote('');
   };
 
-  // Persiste o histórico em localStorage com fallback sem miniaturas se exceder quota
+  // Persiste o histórico no IndexedDB (Fase 5) — robusto e sem limite de ~5 MB
   const persistHistory = (items: HistoryRecord[]) => {
     setHistory(items);
-    try {
-      localStorage.setItem('agrodoenca_historico_v1', JSON.stringify(items));
-    } catch {
-      try {
-        const compact = items.map(({thumbnail: _, ...rest}) => rest);
-        localStorage.setItem('agrodoenca_historico_v1', JSON.stringify(compact));
-      } catch {
-        // Ignora erro caso o navegador bloqueie escrita local
-      }
-    }
+    void guardarHistorico(items);
   };
 
   // Background Sync (Fase 3): tenta enviar registos pendentes ao servidor central (sem login)
@@ -350,6 +343,24 @@ export function DashboardView({
     if (isOnline) tentarSyncFundo(history);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline]);
+
+  // Carrega o histórico do IndexedDB na abertura da app (com migração do localStorage antigo)
+  useEffect(() => {
+    let ativo = true;
+    carregarHistorico()
+      .then((itens) => {
+        if (ativo && itens.length > 0) setHistory(itens);
+      })
+      .catch(() => {
+        /* sem dados locais — histórico vazio */
+      })
+      .finally(() => {
+        if (ativo) setHistoricoPronto(true);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   // Guarda o diagnóstico atual com miniatura, coordenadas GPS e nota opcional do talhão
   const handleSaveHistory = () => {
@@ -441,6 +452,29 @@ export function DashboardView({
     persistHistory([]);
     setConfirmClearAll(false);
     onNotify('Histórico local limpo.');
+  };
+
+  // Importa uma cópia de segurança (.json) e funde com o histórico atual (Fase 5)
+  const handleImportarBackup = (evento: ChangeEvent<HTMLInputElement>) => {
+    const ficheiro = evento.target.files?.[0];
+    evento.target.value = ''; // permite importar o mesmo ficheiro duas vezes
+    if (!ficheiro) return;
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      try {
+        const dados = validarBackup(JSON.parse(String(leitor.result)));
+        if (!dados) {
+          onNotify('⚠️ Ficheiro inválido — isto não é uma cópia de segurança do AgroDoença.');
+          return;
+        }
+        const fundido = fundirBackup(history, dados.historico);
+        persistHistory(fundido);
+        onNotify(`✅ Cópia restaurada — ${dados.historico.length} registo(s) processado(s).`);
+      } catch {
+        onNotify('⚠️ Não foi possível ler o ficheiro de cópia de segurança.');
+      }
+    };
+    leitor.readAsText(ficheiro);
   };
 
   // Exporta os registos do histórico em formato CSV compatível com Excel (UTF-8 com BOM)
@@ -1037,6 +1071,36 @@ export function DashboardView({
                     </div>
                     {history.length > 0 && (
                       <div className="flex items-center gap-1.5">
+                        {/* Cópia de segurança (Fase 5) */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            vibrar();
+                            exportarBackup(history);
+                            onNotify('💾 Cópia de segurança criada (ficheiro .json).');
+                          }}
+                          title="Guardar cópia de segurança do histórico (ficheiro .json)"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#00602A] dark:text-[#80DA91]"
+                        >
+                          <i className="bi bi-box-arrow-up text-xs" aria-hidden="true"></i>
+                          <span className="hidden sm:inline">Cópia</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => inputBackupRef.current?.click()}
+                          title="Restaurar uma cópia de segurança (.json)"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full apple-pill-btn text-[11px] font-semibold text-[#00602A] dark:text-[#80DA91]"
+                        >
+                          <i className="bi bi-box-arrow-in-down text-xs" aria-hidden="true"></i>
+                          <span className="hidden sm:inline">Restaurar</span>
+                        </button>
+                        <input
+                          ref={inputBackupRef}
+                          type="file"
+                          accept="application/json,.json"
+                          className="hidden"
+                          onChange={handleImportarBackup}
+                        />
                         <button
                           type="button"
                           onClick={handleExportHistoryCsv}
