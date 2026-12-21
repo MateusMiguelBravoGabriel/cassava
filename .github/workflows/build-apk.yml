@@ -23,7 +23,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       # O repo usa bun.lock, por isso usamos npm install (npm ci exige package-lock.json)
       - name: Instalar dependências
