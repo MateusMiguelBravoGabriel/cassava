@@ -709,6 +709,8 @@ export function DashboardView({
 
   const topCls = diagnosis?.top.cls;
   const topProb = diagnosis?.top.prob ?? 0;
+  // Confiança apresentada em três níveis — não como probabilidade clínica calibrada
+  const rotuloConfianca = topProb >= 80 ? 'Alta' : topProb >= 60 ? 'Média' : 'Baixa';
 
   // Saudação simples conforme a hora (5.6 — mensagem de boas-vindas)
   const saudacao = () => {
@@ -935,9 +937,25 @@ export function DashboardView({
 
                       {diagnosis && topCls && !diagnosis.foraDeEscopo && (
                         <div className="flex flex-col gap-4 pt-1">
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div>
-                              <div className="flex items-center gap-2 flex-wrap">
+                          {/* Resultado da análise */}
+                          <div className="p-4 sm:p-5 rounded-2xl apple-glass-well flex items-start gap-3">
+                            <div
+                              className={`w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center ${
+                                topCls.id === 'healthy'
+                                  ? 'bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91]'
+                                  : 'bg-[#FFECD6] dark:bg-[#B25E00]/25 text-[#4D2600] dark:text-[#FFECD6]'
+                              }`}
+                            >
+                              <i
+                                className={`bi ${topCls.id === 'healthy' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} text-xl`}
+                                aria-hidden="true"
+                              ></i>
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#3F493F] dark:text-[#BECABC]">
+                                Resultado para {crop === 'mandioca' ? 'mandioca' : 'milho'}
+                              </p>
+                              <div className="flex items-center gap-2 flex-wrap mt-0.5">
                                 <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
                                   {topCls.nome}
                                 </h2>
@@ -947,15 +965,14 @@ export function DashboardView({
                                   {topCls.tipo}
                                 </span>
                               </div>
-                              <p className="text-sm text-[#3F493F] dark:text-[#BECABC] mt-1">{topCls.descricao}</p>
-                            </div>
-                            <div className="text-right">
-                              <span className="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC] block">
-                                Confiança
-                              </span>
-                              <span className="font-headline text-3xl font-bold text-[#00602A] dark:text-[#80DA91] tabular-nums">
-                                {topProb.toFixed(1).replace('.', ',')}%
-                              </span>
+                              <p className="mt-1.5 text-xs sm:text-sm text-[#3F493F] dark:text-[#BECABC]">
+                                Confiança da análise: <strong>{rotuloConfianca.toLowerCase()}</strong>
+                                {rotuloConfianca === 'Alta'
+                                  ? ' — os sinais da foto são claros.'
+                                  : rotuloConfianca === 'Média'
+                                    ? ' — compare com os sintomas abaixo e confirme no campo.'
+                                    : ' — o modelo não tem certeza; tire outra foto com boa luz ou use a triagem guiada.'}
+                              </p>
                             </div>
                           </div>
 
@@ -976,32 +993,74 @@ export function DashboardView({
                             </div>
                           )}
 
-                          <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC] leading-relaxed">
-                            Ajuda automática no telemóvel — confirme com um extensionista ou técnico agrícola.
-                          </p>
+                          {/* Sintomas característicos */}
+                          <div className="p-4 rounded-2xl border border-[#e7ece5] dark:border-[#2a332a] flex flex-col gap-2">
+                            <div className="flex items-center gap-2">
+                              <i className="bi bi-clipboard2-pulse text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                              <h3 className="font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                                Sintomas característicos
+                              </h3>
+                            </div>
+                            <p className="text-sm text-[#3F493F] dark:text-[#BECABC] leading-relaxed">
+                              {topCls.id === 'healthy'
+                                ? 'A folha analisada não mostra sinais das doenças monitorizadas nesta cultura. Continue a vigiar a plantação regularmente.'
+                                : topCls.descricao}
+                            </p>
+                            {topCls.nome_cientifico && topCls.id !== 'healthy' && (
+                              <p className="text-[11px] text-[#6F7A6E] dark:text-[#899487] italic">
+                                Nome científico: {topCls.nome_cientifico}
+                              </p>
+                            )}
+                          </div>
 
-                          <div className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
+                          {/* Possibilidades analisadas — barras relativas, sem percentagens clínicas */}
+                          <div className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2.5">
+                            <p className="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
+                              Possibilidades analisadas pelo modelo:
+                            </p>
                             {diagnosis.ranked.slice(0, 3).map((item, idx) => (
                               <div key={item.cls.id}>
                                 <div className="flex justify-between text-xs sm:text-sm text-[#181D18] dark:text-[#DFE4DB] mb-1">
                                   <span className={idx === 0 ? 'font-semibold' : 'text-[#3F493F] dark:text-[#BECABC]'}>
                                     {item.cls.nome}
                                   </span>
-                                  <span className="font-mono tabular-nums">
-                                    {item.prob.toFixed(1).replace('.', ',')}%
-                                  </span>
+                                  {idx === 0 && (
+                                    <span className="text-[11px] font-semibold text-[#00602A] dark:text-[#80DA91]">
+                                      mais provável
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="w-full h-1.5 rounded-full bg-[#DFE4DB] dark:bg-[#313630] overflow-hidden">
                                   <div
                                     className={`h-full rounded-full ${
                                       idx === 0 ? 'bg-[#00602A] dark:bg-[#80DA91]' : 'bg-[#6F7A6E] dark:bg-[#899487]'
                                     }`}
-                                    style={{width: `${Math.min(100, Math.max(0, item.prob))}%`}}
+                                    style={{
+                                      width: `${
+                                        idx === 0 ? 100 : Math.max(8, Math.round((item.prob / (topProb || 1)) * 100))
+                                      }%`,
+                                    }}
                                   />
                                 </div>
                               </div>
                             ))}
                           </div>
+
+                          {/* Quando procurar assistência técnica */}
+                          <div className="p-4 rounded-2xl bg-[#D3E8FF]/70 dark:bg-[#003355]/40 border border-[#7FB3DC]/30 flex items-start gap-2.5">
+                            <i className="bi bi-person-badge text-lg text-[#003355] dark:text-[#D3E8FF] shrink-0 mt-0.5" aria-hidden="true"></i>
+                            <div className="text-xs sm:text-sm text-[#003355] dark:text-[#D3E8FF]">
+                              <p className="font-semibold">Quando procurar ajuda técnica</p>
+                              <p className="mt-0.5">
+                                Se os sintomas avançarem, aparecerem em muitas plantas, ou se a dúvida continuar após
+                                tirar outra foto, contacte o extensionista mais próximo e leve fotos e folhas de exemplo.
+                              </p>
+                            </div>
+                          </div>
+
+                          <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC] leading-relaxed">
+                            Ajuda automática no telemóvel — confirme com um extensionista ou técnico agrícola.
+                          </p>
 
                           <footer className="flex flex-col gap-2.5 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60">
                             <input
@@ -1035,7 +1094,7 @@ export function DashboardView({
                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
                               >
                                 <i className="bi bi-chat-dots-fill text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
-                                <span>Consultar no chat</span>
+                                <span>Ver tratamento no Saber</span>
                               </button>
                               <button
                                 type="button"
