@@ -21,6 +21,20 @@ Diagnóstico fitossanitário **offline-first** para **Milho** e **Mandioca** ada
 | 10 | APK 2.0 compilada (Gradle 8.7 + JDK 21) e publicada |
 | 11 | Documentação atualizada (este ficheiro + `docs/ARQUITETURA.md`) |
 
+## Reestruturação visual (5 etapas) — concluída
+
+Redesenho completo da interface, usando apenas **princípios de UX** como inspiração (sem copiar layouts, logótipos ou código): simplicidade funcional à la **PlantVillage Nuru**, organização por tarefas à la **Plantix**, acabamento visual à la **Agrio** — sempre com foco em mandioca, milho e utilização real em Angola (sol, pouca internet, pouca experiência tecnológica).
+
+- **Navegação nova (5 separadores):** **Início · Diagnosticar · Triagem · Saber · Mais** — em vez do antigo Diagnóstico/Chat/Clima/Parcela/Painel.
+- **Ecrã Início:** saudação, estado offline/online, botão grande "Fotografar folha e diagnosticar", atalhos Mandioca/Milho, últimos diagnósticos e acesso ao conhecimento.
+- **Ecrã de resultados organizado:** resultado + tipo, **confiança em baixa/média/alta** (nunca % como probabilidade clínica), sintomas característicos, possibilidades analisadas em barras relativas (sem números), e cartão "Quando procurar ajuda técnica".
+- **Triagem** com vista própria (perguntas simples, sem foto, sem internet).
+- **Saber** = conhecimento agronómico offline (antigo chat RAG).
+- **Mais** = Clima, Parcela e GPS, Painel epidemiológico, Definições.
+- **Definições:** tema diurno/noturno, **texto ampliado** (persistido — leitura ao sol), idioma, armazenamento (cópia de segurança/restaurar/CSV) e sincronização.
+- **Mapa da parcela robusto:** o OpenStreetMap só aparece depois de um **teste real de ligação** (carregamento de 1 tile com timeout de 6 s); offline mostra cartão limpo "Mapa indisponível" — nunca mapa partido.
+- **Fundações visuais:** cantos discretos 16px, sombras leves, foco visível (exterior), animação de entrada de 180 ms com respeito a `prefers-reduced-motion`, superfícies sólidas (sem glassmorphism).
+
 ## Estado do plano faseado original (atualizado)
 
 - **Fase 1 — Concluída:** triagem guiada por questionário (Sistema Especialista) em `src/data/triagem.json` + `src/utils/screeningEngine.ts`, com escala de severidade 1–5 do IITA. Complementa o diagnóstico ONNX quando a inferência visual é incerta.

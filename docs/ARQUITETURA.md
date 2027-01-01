@@ -81,7 +81,7 @@ Sistema fitossanitário **offline-first** para diagnóstico de doenças do **Mil
 
 ### 3.1 Componentes (`src/components/`)
 
-- **`DashboardView.tsx`** — o cérebro da app. Gere as 5 abas (Diagnóstico, Chat, Clima, Parcela, Painel), o histórico local, o background sync, o RAG do chat e a integração de todos os cartões.
+- **`DashboardView.tsx`** — o cérebro da app. Gere as vistas organizadas por tarefas do agricultor (reestruturação visual 2.1): **Início** (saudação, ação principal "Fotografar folha e diagnosticar", atalhos Mandioca/Milho, últimos diagnósticos), **Diagnosticar** (captura + análise ONNX + resultado organizado), **Triagem** (questionário sem foto, vista própria), **Saber** (RAG offline), **Histórico** (filtros, pesquisa, cópia de segurança), **Clima**, **Parcela e GPS**, **Painel epidemiológico**, **Mais** (menu) e **Definições** (tema, texto ampliado persistido, idioma, armazenamento, sincronização). Navegação inferior: Início · Diagnosticar · Triagem · Saber · Mais.
 - **`ScreeningQuiz.tsx`** — questionário passo-a-passo da Fase 1. Mostra a escala de severidade IITA e manda o resultado ao histórico (origem `triagem-questionario`).
 - **`SyncCard.tsx`** — cartão de Sincronização: estado online/offline, contagem de pendentes e "Sincronizar agora". **Sem login nem conta** — o servidor aceita diagnósticos anónimos.
 - **Identidade visual** — a planta de milho do ícone do autor foi recortada do fundo (rembg/u2net) e recomposta sobre o verde da marca `#00602A`, em estilo limpo: mipmaps Android (legado + adaptativo com fundo sólido), splashes, favicon e favicon/ícone web (`public/icon.svg`, `apple-touch-icon.png`, `favicon-32.png`).
@@ -223,6 +223,8 @@ python train_model.py --cultura milho --dataset datasets/milho --epocas 10 --des
   cd android && ./gradlew assembleDebug
   ```
 - **App nativa real:** WebView Capacitor, abre em fullscreen sem barra de navegador, StatusBar verde sólida, layout de telemóvel (contentor `max-width: 430px`), header sólido de 2 linhas e bottom-nav sólida com safe-area. O APK não contém `sw.js`, `manifest.webmanifest` nem nenhum artefacto PWA.
+- **Interface 2.1 (reestruturação visual):** cartões sólidos com cantos de 16px e sombras leves (`apple-glass*`), foco visível para uso exterior, animação de entrada de 180 ms (desligada com `prefers-reduced-motion`), texto ampliado opcional (`html.texto-grande`, 18px, persistido em `agrodoenca_texto_grande`).
+- **Mapa da parcela tolerante a offline:** antes de mostrar o iframe do OpenStreetMap, a app testa a ligação carregando 1 tile (`tileOsm()`, timeout 6 s) — sem internet real mostra cartão "Mapa indisponível" com botão "Tentar outra vez"; o `navigator.onLine` sozinho engana em redes caídas.
 - **CI:** `.github/workflows/build-apk.yml` constrói a APK automaticamente a cada push para `main` (Node 20 + Java **21** temurin + `npm install` + `npm run build` + `npx cap sync android` + `./gradlew assembleDebug`) e publica o APK como artefacto do workflow.
 - APK gerado em `android/app/build/outputs/apk/debug/app-debug.apk` (versão debug, instalável diretamente no telemóvel; cópia de distribuição em `releases/AgroDoenca-debug.apk` — validada com `aapt`: pacote `com.agrodoenca.app`, Android 5.1+, permissões GPS e vibração presentes).
 - Para publicar na Play Store: gerar keystore de produção, `assembleRelease` e assinar — ver docs do Capacitor.
