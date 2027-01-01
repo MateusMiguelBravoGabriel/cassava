@@ -140,30 +140,30 @@
   }
 }
 
-/* Cartão principal — superfície SÓLIDA (Fase 5: sem glassmorphism) */
+/* Cartão principal — superfície SÓLIDA, sombra leve (etapa 2: acabamento premium discreto) */
 .apple-glass {
   background: #ffffff;
   border: 1px solid #e7ece5;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 6px rgba(24, 29, 24, 0.04);
 }
 
 .dark .apple-glass {
   background: #1c231c;
   border: 1px solid #2a332a;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
 }
 
 /* Superfície elevada para cabeçalho, barras flutuantes e diálogos */
 .apple-glass-elevated {
   background: #ffffff;
   border: 1px solid #e7ece5;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 10px rgba(24, 29, 24, 0.06);
 }
 
 .dark .apple-glass-elevated {
   background: #202820;
   border: 1px solid #333d33;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
 }
 
 /* Contentor rebaixado para campos de texto, histórico e cartões internos */
@@ -177,17 +177,48 @@
   border: 1px solid #2a332a;
 }
 
-/* Botões em cápsula — SÓLIDOS */
+/* Botões em cápsula — SÓLIDOS, sem sombra pesada */
 .apple-pill-btn {
   background: #ffffff;
   border: 1px solid #e7ece5;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
 .dark .apple-pill-btn {
   background: #202820;
   border: 1px solid #333d33;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Foco visível — leitura e uso em exterior/sol (acessibilidade) */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #00602A;
+  outline-offset: 2px;
+}
+
+.dark :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: #80DA91;
+}
+
+/* Animação curta e discreta de entrada (180 ms) para secções e cartões */
+@keyframes entrada-suave {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-entrada {
+  animation: entrada-suave 180ms ease-out;
+}
+
+/* Respeita utilizadores com movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  .anim-entrada {
+    animation: none;
+  }
 }
 
 /* ---------------------------------------------------------------------------

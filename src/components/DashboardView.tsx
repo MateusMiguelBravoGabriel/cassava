@@ -812,7 +812,7 @@ export function DashboardView({
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               {/* Coluna Principal: Captura & Resultado */}
               <div className="lg:col-span-7 flex flex-col gap-5">
-                <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+                <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
                   <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h1 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
@@ -1077,7 +1077,7 @@ export function DashboardView({
               {/* Coluna Secundária: Recomendações + Histórico Local Refinado */}
               <div className="lg:col-span-5 flex flex-col gap-5">
                 {diagnosis && topCls && !diagnosis.foraDeEscopo && (
-                  <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+                  <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
                     <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                       Ações recomendadas (48h)
                     </h2>
@@ -1095,7 +1095,7 @@ export function DashboardView({
                   </article>
                 )}
 
-                <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3.5">
+                <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3.5">
                   <header className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <i className="bi bi-clock-history text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
@@ -1318,7 +1318,7 @@ export function DashboardView({
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               {/* Coluna principal de conversa local */}
               <div className="lg:col-span-8">
-                <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+                <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
                   <header className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
                     <div>
                       <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
@@ -1378,7 +1378,7 @@ export function DashboardView({
 
               {/* Barra lateral com atalhos de consulta rápida */}
               <aside className="lg:col-span-4">
-                <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+                <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
                   <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                     Temas rápidos
                   </h3>
@@ -1402,7 +1402,7 @@ export function DashboardView({
           {/* PAINEL 3: CLIMA & RISCO FITOSSANITÁRIO */}
           {activeView === 'clima' && (
             <section className="flex flex-col gap-5">
-              <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+              <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                     Localidade: {locName}
@@ -1449,14 +1449,14 @@ export function DashboardView({
               </article>
 
               {weather.status === 'loading' && (
-                <article className="p-6 rounded-3xl apple-glass text-sm text-[#3F493F] dark:text-[#BECABC]">
+                <article className="p-6 rounded-2xl apple-glass text-sm text-[#3F493F] dark:text-[#BECABC]">
                   A consultar dados meteorológicos reais em Open-Meteo...
                 </article>
               )}
 
               {weather.status === 'live' && weather.tempC !== null && (
                 <>
-                  <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-wrap items-center justify-between gap-4">
+                  <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                       <div className="w-14 h-14 rounded-2xl bg-[#D3E8FF] dark:bg-[#003355] text-[#003355] dark:text-[#D3E8FF] flex items-center justify-center">
                         <i className="bi bi-cloud-sun-fill text-3xl" aria-hidden="true"></i>
@@ -1493,7 +1493,7 @@ export function DashboardView({
                   </article>
 
                   {weather.days.length > 0 && (
-                    <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+                    <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
                       <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                         Previsão de 7 dias e risco fitossanitário
                       </h3>
@@ -1529,7 +1529,7 @@ export function DashboardView({
                 </>
               )}
 
-              <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+              <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
                 <div>
                   <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                     Cálculo de risco em campo (Offline)
@@ -1607,7 +1607,7 @@ export function DashboardView({
           {/* PAINEL 4: PARCELA & COORDENADAS GPS */}
           {activeView === 'satelite' && (
             <section className="flex flex-col gap-5">
-              <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
+              <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
                 <header>
                   <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
                     Localização da parcela
@@ -1705,7 +1705,7 @@ export function DashboardView({
           {activeView === 'epidemiologia' && (
             <Suspense
               fallback={
-                <div className="p-8 rounded-3xl apple-glass flex flex-col items-center gap-3">
+                <div className="p-8 rounded-2xl apple-glass flex flex-col items-center gap-3">
                   <i className="bi bi-bar-chart-fill text-2xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
                   <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">A abrir o painel…</p>
                 </div>

@@ -53,7 +53,7 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
 
   if (terminou && resultado) {
     return (
-      <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+      <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
         <header className="flex items-center justify-between gap-2">
           <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
             Resultado da triagem guiada
@@ -133,7 +133,7 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
 
   const pergunta = cultura.perguntas[passo];
   return (
-    <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+    <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
       <header className="flex items-center justify-between gap-2">
         <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
           Triagem guiada · {cultura.nome}

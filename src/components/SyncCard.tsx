@@ -36,7 +36,7 @@ export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCard
   }
 
   return (
-    <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+    <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <i className="bi bi-arrow-repeat text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>

@@ -14,7 +14,7 @@ export function SobreModal({onClose}: SobreModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[380px] max-h-[85vh] overflow-y-auto rounded-3xl apple-glass-elevated p-6 flex flex-col gap-4"
+        className="w-full max-w-[380px] max-h-[85vh] overflow-y-auto rounded-2xl apple-glass-elevated p-6 flex flex-col gap-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3">

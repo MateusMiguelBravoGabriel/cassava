@@ -173,7 +173,7 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
   return (
     <section className="flex flex-col gap-5">
       {/* Cabeçalho com filtros e exportação */}
-      <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4 print:shadow-none">
+      <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4 print:shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
@@ -264,7 +264,7 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
             ['Província mais afetada', kpis.provinciaTop, 'bi bi-geo-alt-fill'],
             ['Incidência média (IITA)', `${kpis.incidencia} / 5`, 'bi bi-heart-pulse-fill'],
           ] as const).map(([titulo, valor, icone]) => (
-            <article key={titulo} className="p-4 sm:p-5 rounded-3xl apple-glass flex flex-col gap-2">
+            <article key={titulo} className="p-4 sm:p-5 rounded-2xl apple-glass flex flex-col gap-2">
               <div className="flex items-center gap-1.5">
                 <i className={`bi ${icone} text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
                 <span className="text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC] uppercase tracking-wide">{titulo}</span>
@@ -276,7 +276,7 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
       )}
 
       {/* Mapa de focos georreferenciados */}
-      <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+      <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
         <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
           Focos georreferenciados ({pontosFiltrados.length})
         </h2>
@@ -323,7 +323,7 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
 
       {/* Gráficos analíticos */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+        <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
           <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
             Evolução mensal dos diagnósticos
           </h2>
@@ -343,7 +343,7 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
           )}
         </article>
 
-        <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+        <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
           <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
             Distribuição por patologia
           </h2>
