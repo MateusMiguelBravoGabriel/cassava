@@ -2,7 +2,7 @@ import {ChangeEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useS
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { vibrar } from '../utils/touch';
 import type {CropId, DiagnosticResult, HistoryRecord} from '../types/agro';
-import {getAgroBase, searchOfflineAgronomy} from '../utils/offlineChat';
+import {searchOfflineAgronomy} from '../utils/offlineChat';
 // FASE 9 (desempenho): o motor de visão (onnxruntime-web, o módulo mais pesado
 // do app) passa a ser carregado A PEDIDO — só quando o agricultor fotografa
 // uma folha ou carrega um modelo. A app abre mais depressa no telemóvel.
@@ -144,8 +144,6 @@ export function DashboardView({
   const [leafImgSrc, setLeafImgSrc] = useState<string | null>(null);
   const [diagnosis, setDiagnosis] = useState<DiagnosticResult | null>(null);
   const [isInferring, setIsInferring] = useState(false);
-  const [hasOnnxModel, setHasOnnxModel] = useState(false);
-  const [showPreprocessed, setShowPreprocessed] = useState(false);
   const [talhaoNote, setTalhaoNote] = useState('');
   // Triagem guiada (questionário especialista) e estado da leitura por voz
   const [showScreening, setShowScreening] = useState(false);
@@ -193,40 +191,6 @@ export function DashboardView({
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
   const inputBackupRef = useRef<HTMLInputElement | null>(null);
   const leafUrlRef = useRef<string | null>(null); // URL de blob da foto atual (libertado ao trocar/limpar)
-
-  // Verifica disponibilidade do modelo .onnx sempre que a cultura muda (motor a pedido)
-  useEffect(() => {
-    let ativo = true;
-    void carregarVision().then((v) => {
-      if (!ativo) return;
-      if (v.hasLoadedOnnxSession(crop)) {
-        setHasOnnxModel(true);
-        return;
-      }
-      void v.checkOnnxModelAvailable(crop).then((ok) => {
-        if (ativo) setHasOnnxModel(ok);
-      });
-    });
-    return () => {
-      ativo = false;
-    };
-  }, [crop]);
-
-  // Processa o carregamento manual de um modelo .onnx pelo agricultor/técnico
-  const handleOnnxUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    const v = await carregarVision();
-    const res = await v.loadCustomOnnxModel(crop, file);
-    onNotify(res.message);
-    if (res.ok) {
-      setHasOnnxModel(true);
-      if (imgRef.current && leafImgSrc) {
-        handleImageLoaded();
-      }
-    }
-  };
 
   // Mantém a rolagem do chat sempre na mensagem mais recente
   useEffect(() => {
@@ -339,7 +303,6 @@ export function DashboardView({
     }
     setLeafImgSrc(null);
     setDiagnosis(null);
-    setShowPreprocessed(false);
     setTalhaoNote('');
   };
 
@@ -810,25 +773,10 @@ export function DashboardView({
                         Diagnóstico de {crop === 'mandioca' ? 'Mandioca' : 'Milho'}
                       </h1>
                       <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                        {saudacao()} Toque na câmara e fotografe uma folha
-                        {hasOnnxModel ? ' — o modelo corre no telemóvel, sem internet.' : '.'}
+                        {saudacao()} Toque na câmara e fotografe uma folha — o modelo corre no telemóvel, sem internet.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <label
-                        htmlFor="onnx-upload-react"
-                        className="cursor-pointer px-3 py-1 rounded-full apple-pill-btn text-xs font-semibold text-[#00602A] dark:text-[#80DA91] hover:opacity-90 transition"
-                        title="Carregar um modelo de diagnóstico personalizado (para técnicos)"
-                      >
-                        {hasOnnxModel ? 'Análise precisa ativa' : '+ Carregar modelo'}
-                        <input
-                          id="onnx-upload-react"
-                          type="file"
-                          accept=".onnx"
-                          onChange={handleOnnxUpload}
-                          className="sr-only"
-                        />
-                      </label>
                       <span
                         title={isOnline ? 'Com internet' : 'Sem internet — a funcionar offline'}
                         className="px-3 py-1 rounded-full apple-glass-well text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]"
@@ -895,35 +843,17 @@ export function DashboardView({
                           alt="Folha selecionada para análise"
                           className="w-full h-64 sm:h-80 object-cover block"
                         />
-                        {showPreprocessed && diagnosis?.preprocessedDataUrl && (
-                          <img
-                            src={diagnosis.preprocessedDataUrl}
-                            alt="Recorte da foto analisado pelo modelo"
-                            className="absolute bottom-3 right-3 w-20 h-20 sm:w-24 sm:h-24 rounded-xl border-2 border-white shadow-lg object-cover"
-                          />
-                        )}
-
                         <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
                           <span className="px-3 py-1 rounded-full bg-white dark:bg-[#181D18] text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                             {isInferring
                               ? 'A analisar...'
                               : diagnosis?.foraDeEscopo
                                 ? 'Foto não reconhecida'
-                                : diagnosis?.usedOnnx
-                                  ? 'Análise automática (offline)'
-                                  : diagnosis?.qualityIssue
-                                    ? 'Foto com problemas'
-                                    : 'Análise pela forma da folha'}
+                                : diagnosis?.qualityIssue
+                                  ? 'Foto com problemas'
+                                  : ''}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              aria-pressed={showPreprocessed}
-                              onClick={() => setShowPreprocessed((v) => !v)}
-                              className="px-3 py-1 rounded-full bg-white dark:bg-[#181D18] text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]"
-                            >
-                              Ver recorte
-                            </button>
                             <button
                               type="button"
                               onClick={handleClearPhoto}
@@ -1346,19 +1276,16 @@ export function DashboardView({
                   <header className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
                     <div>
                       <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
-                        Chat Agronômico Offline
+                        Ajuda agronómica
                       </h2>
                       <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                        Mandioca, Milho, Tomate, Batata, Café, Feijão e Banana sem internet.
+                        Pergunte sobre mandioca, milho e outras culturas — funciona sem internet.
                       </p>
                     </div>
-                    <span className="px-3 py-1 rounded-full bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#003916] dark:text-[#ABFFB7] text-xs font-semibold">
-                      {getAgroBase().length} guias locais
-                    </span>
                   </header>
 
                   {/* Lista rolável de perguntas do utilizador e respostas do RAG local */}
-                  <div className="flex flex-col gap-3 max-h-[24rem] overflow-y-auto pr-1">
+                  <div className="flex flex-col gap-3 max-h-[55vh] sm:max-h-[26rem] overflow-y-auto pr-1">
                     {chatMessages.map((msg) => (
                       <div
                         key={msg.id}
@@ -1565,25 +1492,27 @@ export function DashboardView({
                     Informe os valores medidos no local para calcular o risco fitossanitário sem depender de internet.
                   </p>
                 </div>
-                <form onSubmit={handleManualClimateSubmit} className="flex flex-wrap items-end gap-3">
+                <form onSubmit={handleManualClimateSubmit} className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-3">
                   <label className="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
                     <span>Temperatura (°C)</span>
                     <input
                       type="number"
+                      inputMode="decimal"
                       placeholder="Ex.: 26"
                       value={manualClimate.temp}
                       onChange={(e) => setManualClimate((m) => ({...m, temp: e.target.value}))}
-                      className="w-28 px-3 py-2 rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
+                      className="w-full sm:w-28 px-3 py-2.5 min-h-[44px] rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
                     <span>Humidade (%)</span>
                     <input
                       type="number"
+                      inputMode="decimal"
                       placeholder="Ex.: 78"
                       value={manualClimate.hum}
                       onChange={(e) => setManualClimate((m) => ({...m, hum: e.target.value}))}
-                      className="w-28 px-3 py-2 rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
+                      className="w-full sm:w-28 px-3 py-2.5 min-h-[44px] rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
@@ -1591,17 +1520,19 @@ export function DashboardView({
                     <input
                       type="number"
                       step="0.5"
+                      inputMode="decimal"
                       placeholder="Ex.: 0"
                       value={manualClimate.rain}
                       onChange={(e) => setManualClimate((m) => ({...m, rain: e.target.value}))}
-                      className="w-28 px-3 py-2 rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
+                      className="w-full sm:w-28 px-3 py-2.5 min-h-[44px] rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
                     />
                   </label>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition"
+                    className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-sm font-semibold hover:opacity-95 transition"
                   >
-                    Calcular risco
+                    <i className="bi bi-calculator text-base" aria-hidden="true"></i>
+                    <span>Calcular risco</span>
                   </button>
                 </form>
 
@@ -1631,47 +1562,57 @@ export function DashboardView({
           {activeView === 'satelite' && (
             <section className="flex flex-col gap-5">
               <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-4">
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
-                      Localização da parcela
-                    </h2>
-                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                      {locName} · {coords.lat.toFixed(4)}, {coords.lon.toFixed(4)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleGpsClick}
-                    disabled={aLocalizar}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition disabled:opacity-60"
-                  >
-                    <i className={`bi ${aLocalizar ? 'bi-arrow-repeat' : 'bi-crosshair'} text-sm`} aria-hidden="true"></i>
-                    <span>{aLocalizar ? 'A localizar…' : 'Capturar GPS atual'}</span>
-                  </button>
+                <header>
+                  <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                    Localização da parcela
+                  </h2>
+                  <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                    Use o GPS para registar onde estão as suas plantas — os diagnósticos ficam associados a este lugar.
+                  </p>
                 </header>
 
-                {/* Mapa OpenStreetMap quando há internet; indicador GPS offline caso contrário */}
-                {isOnline ? (
-                  <div className="rounded-2xl overflow-hidden border border-white/60 dark:border-white/10 h-80 bg-[#F0F5EC] dark:bg-[#181D18]">
-                    <iframe
-                      title="Mapa da parcela"
-                      className="w-full h-full border-0"
-                      loading="lazy"
-                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.lon - 0.03}%2C${coords.lat - 0.03}%2C${coords.lon + 0.03}%2C${coords.lat + 0.03}&layer=mapnik&marker=${coords.lat}%2C${coords.lon}`}
-                    />
+                {/* Coordenadas da parcela — o mapa abre no navegador do sistema (não parte quando offline) */}
+                <div className="rounded-2xl apple-glass-well p-5 sm:p-6 flex flex-col gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 shrink-0 rounded-2xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center">
+                      <i className="bi bi-geo-alt-fill text-2xl" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                      <p className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB] tabular-nums">
+                        {coords.lat.toFixed(5)}, {coords.lon.toFixed(5)}
+                      </p>
+                      <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">{locName}</p>
+                    </div>
                   </div>
-                ) : (
-                  <div className="p-6 rounded-2xl apple-glass-well text-center flex flex-col items-center gap-2">
-                    <i className="bi bi-wifi-off text-3xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
-                    <p className="font-headline text-base font-semibold text-[#181D18] dark:text-[#DFE4DB]">
-                      Modo Offline — Coordenadas GPS guardadas
-                    </p>
-                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                      O mapa de satélite requer internet, mas o GPS continua a registar a posição da sua parcela para associar aos diagnósticos.
-                    </p>
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleGpsClick}
+                      disabled={aLocalizar}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-sm font-semibold hover:opacity-95 transition disabled:opacity-60"
+                    >
+                      <i className={`bi ${aLocalizar ? 'bi-arrow-repeat' : 'bi-crosshair'} text-base`} aria-hidden="true"></i>
+                      <span>{aLocalizar ? 'A localizar…' : 'Capturar GPS atual'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        window.open(
+                          `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lon}#map=15/${coords.lat}/${coords.lon}`,
+                          '_blank',
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-sm font-semibold hover:opacity-90 transition"
+                    >
+                      <i className="bi bi-map text-base text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                      <span>Abrir no mapa</span>
+                    </button>
                   </div>
-                )}
+                  <p className="text-xs text-[#3F493F] dark:text-[#BECABC] flex items-center gap-1.5">
+                    <i className="bi bi-wifi-off" aria-hidden="true"></i>
+                    O mapa abre no navegador e precisa de internet; o GPS funciona offline e guarda a posição da sua parcela nos diagnósticos.
+                  </p>
+                </div>
               </article>
             </section>
           )}
