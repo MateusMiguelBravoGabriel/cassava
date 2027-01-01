@@ -12,6 +12,16 @@ const carregarVision = (): Promise<VisionModule> => {
   if (!visionPromessa) visionPromessa = import('../utils/visionEngine');
   return visionPromessa;
 };
+
+// Devolve a peça (tile) do OpenStreetMap que cobre as coordenadas (zoom 12).
+// Serve para testar se a internet consegue mesmo carregar o mapa.
+const tileOsm = (lat: number, lon: number, z = 12): string => {
+  const n = 2 ** z;
+  const x = Math.floor(((lon + 180) / 360) * n);
+  const latRad = (lat * Math.PI) / 180;
+  const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+  return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+};
 import {ScreeningQuiz} from './ScreeningQuiz';
 import {SyncCard} from './SyncCard';
 const EpidemiologyView = lazy(() => import('./EpidemiologyView').then((m) => ({default: m.EpidemiologyView})));
@@ -139,6 +149,9 @@ export function DashboardView({
   const [locName, setLocName] = useState('Malanje, Angola');
   const [coords, setCoords] = useState({lat: -9.54, lon: 16.341});
   const [aLocalizar, setALocalizar] = useState(false); // GPS em leitura (Fase 8)
+  // Estado do mapa OpenStreetMap: só mostramos o mapa se 1 peça carregar de verdade
+  const [mapaEstado, setMapaEstado] = useState<'a-testar' | 'ok' | 'indisponivel'>('a-testar');
+  const mapaVivoRef = useRef(true);
 
   // Estado do diagnóstico visual (começa limpo, aguardando foto real da folha)
   const [leafImgSrc, setLeafImgSrc] = useState<string | null>(null);
@@ -196,6 +209,39 @@ export function DashboardView({
   useEffect(() => {
     chatBottomRef.current?.scrollIntoView({behavior: 'smooth'});
   }, [chatMessages]);
+
+  // Testa se a internet consegue mesmo carregar o mapa (1 peça do OpenStreetMap,
+  // com timeout de 6 s). navigator.onLine sozinho engana — devolve "online" mesmo
+  // sem internet real, e por isso o mapa aparecia partido quando offline.
+  const testarLigacaoMapa = () => {
+    setMapaEstado('a-testar');
+    const img = new Image();
+    let decidido = false;
+    const decidir = (ok: boolean) => {
+      if (decidido) return;
+      decidido = true;
+      window.clearTimeout(timer);
+      if (mapaVivoRef.current) setMapaEstado(ok ? 'ok' : 'indisponivel');
+    };
+    const timer = window.setTimeout(() => {
+      img.src = '';
+      decidir(false);
+    }, 6000);
+    img.onload = () => decidir(true);
+    img.onerror = () => decidir(false);
+    img.src = tileOsm(coords.lat, coords.lon);
+  };
+
+  // Abre a vista Parcela → verifica a ligação ao mapa (e re-testa quando as coordenadas mudam)
+  useEffect(() => {
+    if (activeView !== 'satelite') return;
+    mapaVivoRef.current = true;
+    testarLigacaoMapa();
+    return () => {
+      mapaVivoRef.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView, coords.lat, coords.lon]);
 
   // Consulta previsão real de 7 dias na API pública Open-Meteo
   const fetchLiveWeather = async (lat: number, lon: number) => {
@@ -1571,6 +1617,44 @@ export function DashboardView({
                   </p>
                 </header>
 
+                {/* Mapa OpenStreetMap — só aparece se a internet carregar mesmo o mapa;
+                    offline mostra um cartão limpo "Mapa indisponível" em vez de mapa partido */}
+                {mapaEstado === 'ok' && (
+                  <div className="rounded-2xl overflow-hidden border border-white/60 dark:border-white/10 h-72 sm:h-80 bg-[#F0F5EC] dark:bg-[#181D18]">
+                    <iframe
+                      title="Mapa da parcela"
+                      className="w-full h-full border-0"
+                      loading="lazy"
+                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.lon - 0.03}%2C${coords.lat - 0.03}%2C${coords.lon + 0.03}%2C${coords.lat + 0.03}&layer=mapnik&marker=${coords.lat}%2C${coords.lon}`}
+                    />
+                  </div>
+                )}
+                {mapaEstado === 'a-testar' && (
+                  <div className="p-6 min-h-36 rounded-2xl apple-glass-well flex flex-col items-center justify-center gap-2 text-center">
+                    <i className="bi bi-arrow-repeat animate-spin text-2xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">A verificar a ligação ao mapa…</p>
+                  </div>
+                )}
+                {mapaEstado === 'indisponivel' && (
+                  <div className="p-6 rounded-2xl apple-glass-well flex flex-col items-center gap-2 text-center">
+                    <i className="bi bi-wifi-off text-3xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                    <p className="font-headline text-base font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                      Mapa indisponível
+                    </p>
+                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC] max-w-sm">
+                      Sem internet não é possível mostrar o mapa. As coordenadas e o GPS continuam a funcionar normalmente.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={testarLigacaoMapa}
+                      className="mt-1 inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-full apple-pill-btn text-sm font-semibold text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition"
+                    >
+                      <i className="bi bi-arrow-clockwise text-base text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                      <span>Tentar outra vez</span>
+                    </button>
+                  </div>
+                )}
+
                 {/* Coordenadas da parcela — o mapa abre no navegador do sistema (não parte quando offline) */}
                 <div className="rounded-2xl apple-glass-well p-5 sm:p-6 flex flex-col gap-4">
                   <div className="flex items-center gap-4">
@@ -1609,8 +1693,8 @@ export function DashboardView({
                     </button>
                   </div>
                   <p className="text-xs text-[#3F493F] dark:text-[#BECABC] flex items-center gap-1.5">
-                    <i className="bi bi-wifi-off" aria-hidden="true"></i>
-                    O mapa abre no navegador e precisa de internet; o GPS funciona offline e guarda a posição da sua parcela nos diagnósticos.
+                    <i className="bi bi-info-circle" aria-hidden="true"></i>
+                    O GPS funciona offline e guarda a posição da sua parcela nos diagnósticos; o mapa precisa de internet.
                   </p>
                 </div>
               </article>
