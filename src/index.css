@@ -138,6 +138,11 @@
     background-color: #101510;
     color: #DFE4DB;
   }
+
+  /* Texto ampliado (Definições) — todo o texto cresce proporcionalmente (rem-based) */
+  html.texto-grande {
+    font-size: 18px;
+  }
 }
 
 /* Cartão principal — superfície SÓLIDA, sombra leve (etapa 2: acabamento premium discreto) */

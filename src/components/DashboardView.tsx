@@ -39,7 +39,7 @@ import {
 import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
-type TabView = 'inicio' | 'diagnostico' | 'triagem' | 'chat' | 'clima' | 'satelite' | 'epidemiologia' | 'historico' | 'mais';
+type TabView = 'inicio' | 'diagnostico' | 'triagem' | 'chat' | 'clima' | 'satelite' | 'epidemiologia' | 'historico' | 'mais' | 'definicoes';
 // Filtros disponíveis no histórico local de diagnósticos
 type HistoryFilter = 'todos' | 'mandioca' | 'milho' | 'alertas';
 
@@ -197,6 +197,24 @@ export function DashboardView({
     rain: number;
     risk: 'Baixo' | 'Médio' | 'Alto';
   } | null>(null);
+
+  // Texto ampliado (acessibilidade ao sol) — persistido localmente
+  const [textoGrande, setTextoGrande] = useState(() => {
+    try {
+      return window.localStorage.getItem('agrodoenca_texto_grande') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('texto-grande', textoGrande);
+    try {
+      window.localStorage.setItem('agrodoenca_texto_grande', textoGrande ? '1' : '0');
+    } catch {
+      /* armazenamento indisponível — segue com o valor atual */
+    }
+  }, [textoGrande]);
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
@@ -1519,17 +1537,129 @@ export function DashboardView({
                   )}
                 </article>
 
+              </div>
+            </section>
+          )}
+
+          {/* PAINEL 5.5: DEFINIÇÕES — tema, leitura, armazenamento e sincronização */}
+          {activeView === 'definicoes' && (
+            <section className="flex flex-col gap-5 anim-entrada">
+              <div className="w-full max-w-2xl flex flex-col gap-5">
+                <article className="rounded-2xl apple-glass overflow-hidden divide-y divide-[#e7ece5] dark:divide-[#2a332a]">
+                  <div className="px-5 py-4">
+                    <h2 className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB]">Definições</h2>
+                    <p className="text-xs text-[#3F493F] dark:text-[#BECABC]">
+                      Ajuste a aplicação ao seu uso no campo.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onToggleTheme}
+                    className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#F0F5EC] dark:hover:bg-[#1c231c] transition"
+                  >
+                    <i className={`bi ${isDark ? 'bi-sun-fill' : 'bi-moon-stars-fill'} text-xl text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
+                    <span className="min-w-0">
+                      <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                        {isDark ? 'Modo diurno' : 'Modo noturno'}
+                      </span>
+                      <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">Toque para mudar o tema</span>
+                    </span>
+                    <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={textoGrande}
+                    onClick={() => setTextoGrande((v) => !v)}
+                    className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#F0F5EC] dark:hover:bg-[#1c231c] transition"
+                  >
+                    <i className="bi bi-type text-xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                    <span className="min-w-0">
+                      <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">Texto ampliado</span>
+                      <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">Letras maiores — mais fácil de ler ao sol</span>
+                    </span>
+                    <span
+                      className={`ml-auto px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                        textoGrande
+                          ? 'bg-[#D8F5DF] text-[#003916] dark:bg-[#1B7A3C]/35 dark:text-[#ABFFB7]'
+                          : 'apple-glass-well text-[#3F493F] dark:text-[#BECABC]'
+                      }`}
+                    >
+                      {textoGrande ? 'Ativado' : 'Desativado'}
+                    </span>
+                  </button>
+                  <div className="w-full flex items-center gap-4 px-5 py-4">
+                    <i className="bi bi-translate text-xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                    <span className="min-w-0">
+                      <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">Idioma</span>
+                      <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">Português (Angola) — novos idiomas em versões futuras</span>
+                    </span>
+                  </div>
+                </article>
+
+                <article className="p-5 rounded-2xl apple-glass flex flex-col gap-3">
+                  <h3 className="font-headline text-base font-bold text-[#181D18] dark:text-[#DFE4DB]">Armazenamento</h3>
+                  <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                    {history.length === 0
+                      ? 'Ainda não há diagnósticos guardados neste telemóvel.'
+                      : `${history.length} diagnóstico${history.length > 1 ? 's' : ''} guardado${history.length > 1 ? 's' : ''} neste telemóvel (funciona sem internet).`}
+                  </p>
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrar();
+                        exportarBackup(history);
+                        onNotify('💾 Cópia de segurança criada (ficheiro .json).');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
+                    >
+                      <i className="bi bi-box-arrow-up text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                      <span>Cópia de segurança</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => inputBackupRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
+                    >
+                      <i className="bi bi-box-arrow-in-down text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                      <span>Restaurar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportHistoryCsv}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
+                    >
+                      <i className="bi bi-table text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                      <span>Exportar CSV</span>
+                    </button>
+                  </div>
+                </article>
+
                 <SyncCard
                   history={history}
                   persistHistory={persistHistory}
                   onNotify={onNotify}
                   isOnline={isOnline}
                 />
+
+                <button
+                  type="button"
+                  onClick={onAbrirSobre}
+                  className="rounded-2xl apple-glass w-full flex items-center gap-4 px-5 py-4 text-left hover:opacity-95 transition"
+                >
+                  <i className="bi bi-info-circle-fill text-xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                  <span className="min-w-0">
+                    <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">Sobre a AgroDoença</span>
+                    <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">Como funciona, offline e avisos</span>
+                  </span>
+                  <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
+                </button>
               </div>
             </section>
           )}
 
-          {/* PAINEL 6: MAIS — ferramentas e definições */}
+          {/* PAINEL 6: MAIS — ferramentas */}
           {activeView === 'mais' && (
             <section className="flex flex-col gap-5 anim-entrada">
               <article className="rounded-2xl apple-glass overflow-hidden divide-y divide-[#e7ece5] dark:divide-[#2a332a]">
@@ -1538,6 +1668,7 @@ export function DashboardView({
                     ['clima', 'bi bi-cloud-sun-fill', 'Clima', 'Previsão e risco fitossanitário'],
                     ['satelite', 'bi bi-geo-alt-fill', 'Parcela e GPS', 'Coordenadas e localização da sua machamba'],
                     ['epidemiologia', 'bi bi-bar-chart-fill', 'Painel epidemiológico', 'Mapa de casos para extensionistas'],
+                    ['definicoes', 'bi bi-gear-fill', 'Definições', 'Tema, texto, armazenamento e sincronização'],
                   ] as const
                 ).map(([id, icon, titulo, desc]) => (
                   <button
@@ -1554,31 +1685,6 @@ export function DashboardView({
                     <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
                   </button>
                 ))}
-                <button
-                  type="button"
-                  onClick={onToggleTheme}
-                  className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#F0F5EC] dark:hover:bg-[#1c231c] transition"
-                >
-                  <i className={`bi ${isDark ? 'bi-sun-fill' : 'bi-moon-stars-fill'} text-xl text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
-                  <span className="min-w-0">
-                    <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">
-                      {isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
-                    </span>
-                    <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">Tema claro ou escuro</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onAbrirSobre}
-                  className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#F0F5EC] dark:hover:bg-[#1c231c] transition"
-                >
-                  <i className="bi bi-info-circle-fill text-xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
-                  <span className="min-w-0">
-                    <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">Sobre a AgroDoença</span>
-                    <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">Como funciona, offline e avisos</span>
-                  </span>
-                  <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
-                </button>
               </article>
             </section>
           )}
