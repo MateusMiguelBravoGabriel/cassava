@@ -4,7 +4,11 @@
     "layout": "NCHW",
     "dtype": "float32",
     "normalization": "0_to_1",
-    "channels": ["R", "G", "B"]
+    "channels": [
+      "R",
+      "G",
+      "B"
+    ]
   },
   "culturas": {
     "mandioca": {
@@ -99,7 +103,7 @@
         {
           "id": "unknown",
           "index": 5,
-          "nome": "Imagem fora do padrão (Unknown)",
+          "nome": "Foto não reconhecida",
           "nome_cientifico": "Qualidade insuficiente ou outro objeto",
           "tipo": "Indeterminado",
           "severidade": "Indeterminada",
@@ -190,7 +194,7 @@
         {
           "id": "unknown",
           "index": 4,
-          "nome": "Imagem fora do padrão (Unknown)",
+          "nome": "Foto não reconhecida",
           "nome_cientifico": "Qualidade insuficiente ou outro objeto",
           "tipo": "Indeterminado",
           "severidade": "Indeterminada",

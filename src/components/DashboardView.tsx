@@ -818,9 +818,9 @@ export function DashboardView({
                       <label
                         htmlFor="onnx-upload-react"
                         className="cursor-pointer px-3 py-1 rounded-full apple-pill-btn text-xs font-semibold text-[#00602A] dark:text-[#80DA91] hover:opacity-90 transition"
-                        title={`Carregar modelo_${crop}.onnx para inferência CNN real`}
+                        title="Carregar um modelo de diagnóstico personalizado (para técnicos)"
                       >
-                        {hasOnnxModel ? 'ONNX ativo' : '+ Carregar .onnx'}
+                        {hasOnnxModel ? 'Análise precisa ativa' : '+ Carregar modelo'}
                         <input
                           id="onnx-upload-react"
                           type="file"
@@ -898,7 +898,7 @@ export function DashboardView({
                         {showPreprocessed && diagnosis?.preprocessedDataUrl && (
                           <img
                             src={diagnosis.preprocessedDataUrl}
-                            alt="Recorte 224x224 pré-processado"
+                            alt="Recorte da foto analisado pelo modelo"
                             className="absolute bottom-3 right-3 w-20 h-20 sm:w-24 sm:h-24 rounded-xl border-2 border-white shadow-lg object-cover"
                           />
                         )}
@@ -907,11 +907,13 @@ export function DashboardView({
                           <span className="px-3 py-1 rounded-full bg-white dark:bg-[#181D18] text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                             {isInferring
                               ? 'A analisar...'
-                              : diagnosis?.usedOnnx
-                                ? 'Inferência CNN (ONNX)'
-                                : diagnosis?.qualityIssue
-                                  ? 'Bloqueio de qualidade'
-                                  : 'Pré-triagem visual (sem .onnx)'}
+                              : diagnosis?.foraDeEscopo
+                                ? 'Foto não reconhecida'
+                                : diagnosis?.usedOnnx
+                                  ? 'Análise automática (offline)'
+                                  : diagnosis?.qualityIssue
+                                    ? 'Foto com problemas'
+                                    : 'Análise pela forma da folha'}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -920,7 +922,7 @@ export function DashboardView({
                               onClick={() => setShowPreprocessed((v) => !v)}
                               className="px-3 py-1 rounded-full bg-white dark:bg-[#181D18] text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB]"
                             >
-                              224×224
+                              Ver recorte
                             </button>
                             <button
                               type="button"
@@ -933,7 +935,31 @@ export function DashboardView({
                         </div>
                       </div>
 
-                      {diagnosis && topCls && (
+                      {diagnosis?.foraDeEscopo && (
+                        <div className="p-5 rounded-2xl apple-glass-well flex flex-col gap-3 items-start">
+                          <div className="flex items-center gap-2.5">
+                            <i className="bi bi-camera-off text-2xl text-[#B25E00]" aria-hidden="true"></i>
+                            <h2 className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                              Esta foto não parece uma folha de {crop === 'mandioca' ? 'mandioca' : 'milho'}
+                            </h2>
+                          </div>
+                          <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                            Para um diagnóstico correto: fotografe <strong>uma única folha</strong>, a 20–30 cm,
+                            com <strong>luz natural</strong> e a folha a ocupar quase toda a imagem. Evite fotos de
+                            pessoas, objetos ou plantas de outra cultura.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleClearPhoto}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition"
+                          >
+                            <i className="bi bi-camera-fill text-sm" aria-hidden="true"></i>
+                            <span>Tirar nova foto</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {diagnosis && topCls && !diagnosis.foraDeEscopo && (
                         <div className="flex flex-col gap-4 pt-1">
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
@@ -1074,7 +1100,7 @@ export function DashboardView({
 
               {/* Coluna Secundária: Recomendações + Histórico Local Refinado */}
               <div className="lg:col-span-5 flex flex-col gap-5">
-                {diagnosis && topCls && (
+                {diagnosis && topCls && !diagnosis.foraDeEscopo && (
                   <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
                     <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
                       Ações recomendadas (48h)
