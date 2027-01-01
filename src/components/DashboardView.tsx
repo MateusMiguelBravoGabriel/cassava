@@ -39,7 +39,7 @@ import {
 import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
-type TabView = 'diagnostico' | 'chat' | 'clima' | 'satelite' | 'epidemiologia';
+type TabView = 'inicio' | 'diagnostico' | 'triagem' | 'chat' | 'clima' | 'satelite' | 'epidemiologia' | 'historico' | 'mais';
 // Filtros disponíveis no histórico local de diagnósticos
 type HistoryFilter = 'todos' | 'mandioca' | 'milho' | 'alertas';
 
@@ -133,14 +133,14 @@ export function DashboardView({
   const isOnline = useOnlineStatus();
 
   // Secção ativa e cultura selecionada (Mandioca ou Milho)
-  const [activeView, setActiveView] = useState<TabView>('diagnostico');
+  const [activeView, setActiveView] = useState<TabView>('inicio');
   // Itens de navegação: o Painel Epidemiológico é aberto a todos (app offline-first, sem login)
   const navItems: Array<[TabView, string, string]> = [
-    ['diagnostico', 'bi bi-activity', 'Diagnóstico'],
-    ['chat', 'bi bi-chat-dots-fill', 'Chat'],
-    ['clima', 'bi bi-cloud-sun-fill', 'Clima'],
-    ['satelite', 'bi bi-geo-alt-fill', 'Parcela'],
-    ['epidemiologia', 'bi bi-bar-chart-fill', 'Painel'],
+    ['inicio', 'bi bi-house-door-fill', 'Início'],
+    ['diagnostico', 'bi bi-camera-fill', 'Diagnosticar'],
+    ['triagem', 'bi bi-ui-checks', 'Triagem'],
+    ['chat', 'bi bi-chat-dots-fill', 'Saber'],
+    ['mais', 'bi bi-list', 'Mais'],
   ];
   const [crop, setCrop] = useState<CropId>('mandioca');
 
@@ -158,8 +158,6 @@ export function DashboardView({
   const [diagnosis, setDiagnosis] = useState<DiagnosticResult | null>(null);
   const [isInferring, setIsInferring] = useState(false);
   const [talhaoNote, setTalhaoNote] = useState('');
-  // Triagem guiada (questionário especialista) e estado da leitura por voz
-  const [showScreening, setShowScreening] = useState(false);
 
   // Histórico real — agora durável no IndexedDB (Fase 5), carregado de forma assíncrona
   const [history, setHistory] = useState<HistoryRecord[]>([]);
@@ -469,7 +467,7 @@ export function DashboardView({
 
     const next = [item, ...history].slice(0, 50);
     persistHistory(next);
-    setShowScreening(false);
+    setActiveView('inicio');
     setTalhaoNote('');
     onNotify('Triagem guardada no histórico local.');
     void tentarSyncFundo(next);
@@ -1055,23 +1053,6 @@ export function DashboardView({
                   )}
                 </article>
 
-                <button
-                  type="button"
-                  onClick={() => setShowScreening((v) => !v)}
-                  className="px-4 py-2.5 rounded-full apple-pill-btn text-xs font-semibold text-[#00602A] dark:text-[#80DA91] hover:opacity-90 transition self-start"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <i className="bi bi-ui-checks text-sm" aria-hidden="true"></i>
-                    <span>{showScreening ? 'Fechar triagem guiada' : 'Triagem guiada (sem foto)'}</span>
-                  </span>
-                </button>
-                {showScreening && (
-                  <ScreeningQuiz
-                    crop={crop}
-                    onClose={() => setShowScreening(false)}
-                    onConfirm={handleGuardarTriagem}
-                  />
-                )}
               </div>
 
               {/* Coluna Secundária: Recomendações + Histórico Local Refinado */}
@@ -1094,7 +1075,183 @@ export function DashboardView({
                     </ul>
                   </article>
                 )}
+              </div>
+            </section>
+          )}
 
+          {/* PAINEL 0: INÍCIO — saudação, ação principal, culturas e últimos diagnósticos */}
+          {activeView === 'inicio' && (
+            <section className="flex flex-col gap-5 anim-entrada">
+              <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-[#3F493F] dark:text-[#BECABC]">
+                    {saudacao()}
+                  </p>
+                  <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#181D18] dark:text-[#DFE4DB] mt-0.5">
+                    O que quer fazer hoje?
+                  </h1>
+                </div>
+                <span
+                  className={`self-start px-3 py-1 rounded-full text-xs font-semibold ${
+                    isOnline
+                      ? 'bg-[#D3E8FF] text-[#003355] dark:bg-[#003355] dark:text-[#D3E8FF]'
+                      : 'bg-[#D8F5DF] text-[#003916] dark:bg-[#1B7A3C]/35 dark:text-[#ABFFB7]'
+                  }`}
+                >
+                  {isOnline ? 'Com internet' : 'A funcionar offline'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrar();
+                    setActiveView('diagnostico');
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-4 min-h-[56px] rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white text-base font-bold shadow-md shadow-[#00602A]/20 hover:opacity-95 transition"
+                >
+                  <i className="bi bi-camera-fill text-xl" aria-hidden="true"></i>
+                  <span>Fotografar folha e diagnosticar</span>
+                </button>
+                <p className="text-xs text-[#3F493F] dark:text-[#BECABC]">
+                  A análise corre no próprio telemóvel — funciona sem internet. Confirme sempre com um extensionista ou técnico agrícola.
+                </p>
+              </article>
+
+              <div className="grid grid-cols-2 gap-3">
+                {(
+                  [
+                    ['mandioca', 'Mandioca', 'bi-flower1'],
+                    ['milho', 'Milho', 'bi-flower2'],
+                  ] as const
+                ).map(([cId, label, icon]) => (
+                  <button
+                    key={cId}
+                    type="button"
+                    onClick={() => {
+                      handleCropChange(cId);
+                      setActiveView('diagnostico');
+                    }}
+                    className="p-4 rounded-2xl apple-glass flex flex-col items-start gap-2 text-left hover:opacity-95 transition"
+                  >
+                    <i className={`bi ${icon} text-2xl text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
+                    <span className="font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                      Diagnosticar {label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
+                <header className="flex items-center justify-between gap-2">
+                  <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
+                    Últimos diagnósticos
+                  </h2>
+                  {history.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveView('historico')}
+                      className="text-xs font-semibold text-[#00602A] dark:text-[#80DA91] hover:opacity-90"
+                    >
+                      Ver tudo
+                    </button>
+                  )}
+                </header>
+                {history.length === 0 ? (
+                  <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                    Ainda não há diagnósticos. Fotografe uma folha para começar.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {history.slice(0, 3).map((item) => (
+                      <li key={item.id} className="p-3.5 rounded-2xl apple-glass-well flex items-center gap-3">
+                        <i className="bi bi-clipboard2-pulse text-lg text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-[#181D18] dark:text-[#DFE4DB] truncate">
+                            {item.titulo}
+                          </p>
+                          <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC]">
+                            {item.cultura} · {item.data}
+                          </p>
+                        </div>
+                        <span className="font-mono text-xs font-semibold text-[#00602A] dark:text-[#80DA91] tabular-nums">
+                          {item.confianca.toFixed(0)}%
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+
+              <button
+                type="button"
+                onClick={() => setActiveView('chat')}
+                className="p-5 rounded-2xl apple-glass flex items-center gap-4 text-left hover:opacity-95 transition"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center shrink-0">
+                  <i className="bi bi-journal-text text-2xl" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <p className="font-headline text-base font-bold text-[#181D18] dark:text-[#DFE4DB]">Saber mais</p>
+                  <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                    Doenças, prevenção e tratamento — consulta local, sem internet.
+                  </p>
+                </div>
+                <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
+              </button>
+            </section>
+          )}
+
+          {/* PAINEL 1.5: TRIAGEM GUIADA (sem foto) */}
+          {activeView === 'triagem' && (
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start anim-entrada">
+              <div className="lg:col-span-7 flex flex-col gap-5">
+                <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
+                  <header>
+                    <h1 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                      Triagem guiada
+                    </h1>
+                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                      Responda a perguntas simples sobre os sintomas — não precisa de foto nem de internet.
+                    </p>
+                  </header>
+                  <div role="group" aria-label="Cultura" className="flex items-center gap-2">
+                    {(
+                      [
+                        ['mandioca', 'Mandioca'],
+                        ['milho', 'Milho'],
+                      ] as const
+                    ).map(([cId, label]) => {
+                      const active = crop === cId;
+                      return (
+                        <button
+                          key={cId}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => handleCropChange(cId)}
+                          className={`px-4 py-2 rounded-full text-sm font-semibold transition whitespace-nowrap ${
+                            active
+                              ? 'bg-[#14532d] text-white shadow-sm'
+                              : 'bg-[#eef2ee] dark:bg-[#202820] text-[#3F493F] dark:text-[#BECABC] hover:bg-[#e2e8e0] dark:hover:bg-[#283228]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <ScreeningQuiz
+                    crop={crop}
+                    onClose={() => setActiveView('diagnostico')}
+                    onConfirm={handleGuardarTriagem}
+                  />
+                </article>
+              </div>
+            </section>
+          )}
+
+          {/* PAINEL 3.5: HISTÓRICO E SINCRONIZAÇÃO */}
+          {activeView === 'historico' && (
+            <section className="flex flex-col gap-5 anim-entrada">
+              <div className="w-full max-w-2xl flex flex-col gap-5">
                 <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3.5">
                   <header className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
@@ -1310,6 +1467,60 @@ export function DashboardView({
                   isOnline={isOnline}
                 />
               </div>
+            </section>
+          )}
+
+          {/* PAINEL 6: MAIS — ferramentas e definições */}
+          {activeView === 'mais' && (
+            <section className="flex flex-col gap-5 anim-entrada">
+              <article className="rounded-2xl apple-glass overflow-hidden divide-y divide-[#e7ece5] dark:divide-[#2a332a]">
+                {(
+                  [
+                    ['clima', 'bi bi-cloud-sun-fill', 'Clima', 'Previsão e risco fitossanitário'],
+                    ['satelite', 'bi bi-geo-alt-fill', 'Parcela e GPS', 'Coordenadas e localização da sua machamba'],
+                    ['epidemiologia', 'bi bi-bar-chart-fill', 'Painel epidemiológico', 'Mapa de casos para extensionistas'],
+                  ] as const
+                ).map(([id, icon, titulo, desc]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setActiveView(id)}
+                    className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#F0F5EC] dark:hover:bg-[#1c231c] transition"
+                  >
+                    <i className={`bi ${icon} text-xl text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
+                    <span className="min-w-0">
+                      <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">{titulo}</span>
+                      <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">{desc}</span>
+                    </span>
+                    <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#F0F5EC] dark:hover:bg-[#1c231c] transition"
+                >
+                  <i className={`bi ${isDark ? 'bi-sun-fill' : 'bi-moon-stars-fill'} text-xl text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
+                  <span className="min-w-0">
+                    <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                      {isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
+                    </span>
+                    <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">Tema claro ou escuro</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onAbrirSobre}
+                  className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#F0F5EC] dark:hover:bg-[#1c231c] transition"
+                >
+                  <i className="bi bi-info-circle-fill text-xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                  <span className="min-w-0">
+                    <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">Sobre a AgroDoença</span>
+                    <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">Como funciona, offline e avisos</span>
+                  </span>
+                  <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
+                </button>
+              </article>
             </section>
           )}
 
