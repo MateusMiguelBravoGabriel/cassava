@@ -37,13 +37,17 @@ async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promi
 }
 
 // Converte um registo do histórico local no payload esperado pelo backend
+// CORRIGIDO (auditoria): o endpoint /api/diagnostics/sync valida confiança
+// entre 0 e 1 (a app guarda 0-100 → era SEMPRE rejeitado com erro 422) e
+// doença tem de ser um id/classe conhecido ("Triagem inconclusiva" era
+// rejeitado — o fallback correto é 'inconclusivo').
 function paraPayload(h: HistoryRecord) {
   return {
     id: h.id,
     data: h.timestamp || new Date().toISOString(),
     cultura: h.culturaId ?? (h.cultura.toLowerCase().includes('milho') ? 'milho' : 'mandioca'),
-    doenca: h.classeId || h.titulo,
-    confianca: h.confianca,
+    doenca: h.classeId ?? 'inconclusivo',
+    confianca: Math.max(0, Math.min(1, h.confianca > 1 ? h.confianca / 100 : h.confianca)),
     severidade: h.severidade ?? null,
     latitude: h.coords?.lat ?? null,
     longitude: h.coords?.lon ?? null,

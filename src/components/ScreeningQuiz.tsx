@@ -1,7 +1,7 @@
 // Componente da Triagem Guiada (Sistema Especialista por questionário — Fase 1/2)
 // Percorre as perguntas passo a passo, estima severidade (escala IITA 1–5)
 // e devolve o resultado ao DashboardView para guardar no histórico.
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {diagnosticarTriagem, ESCALA_SEVERIDADE_IITA, textoVozTriagem, type TriagemResposta, type TriagemResultado} from '../utils/screeningEngine';
 import {falar, pararFala} from '../utils/tts';
 import type {CropId} from '../types/agro';
@@ -27,6 +27,17 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
   const [respostas, setRespostas] = useState<TriagemResposta[]>([]);
   const [severidade, setSeveridade] = useState<number | null>(null);
   const [aFalar, setAFalar] = useState(false);
+
+  // Mudou a cultura (mandioca ↔ milho) → reinicia a triagem por completo:
+  // as respostas da cultura antiga já não valem e podiam produzir um
+  // resultado errado ou um resultado vindo "do nada" ao abrir.
+  useEffect(() => {
+    setPasso(0);
+    setRespostas([]);
+    setSeveridade(null);
+    setAFalar(false);
+    pararFala();
+  }, [crop]);
 
   const terminou = passo >= cultura.perguntas.length;
   const resultado = useMemo(

@@ -317,6 +317,10 @@ export function DashboardView({
     }
   }, [vozAtiva]);
 
+  // Ao fechar a aplicação, interrompe qualquer leitura por voz em curso
+  // (sem isto a voz continuava a falar com o app fechado/minimizado).
+  useEffect(() => () => pararFala(), []);
+
   const imgRef = useRef<HTMLImageElement | null>(null);
   const listaMensagensRef = useRef<HTMLDivElement | null>(null);
   const formChatRef = useRef<HTMLFormElement | null>(null);

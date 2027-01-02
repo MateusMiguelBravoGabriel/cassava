@@ -2,7 +2,7 @@
 // Envio manual e contagem de registos pendentes — sem login: o servidor
 // aceita diagnósticos anónimos (offline-first, sem conta obrigatória).
 import {useState} from 'react';
-import {syncPending, marcarSincronizados} from '../utils/syncService';
+import {syncPending, marcarSincronizados, servidorConfigurado} from '../utils/syncService';
 import {mensagemAmigavel} from '../utils/mensagens';
 import type {HistoryRecord} from '../types/agro';
 
@@ -50,9 +50,11 @@ export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCard
       </header>
 
       <p className="text-xs text-[#3F493F] dark:text-[#BECABC]">
-        {pendentes === 0
-          ? 'Todos os diagnósticos estão no servidor central.'
-          : `${pendentes} registo(s) à espera de internet para sincronizar.`}
+        {!servidorConfigurado()
+          ? 'Servidor central ainda não configurado — os diagnósticos ficam guardados no telefone e podem ser exportados como cópia de segurança.'
+          : pendentes === 0
+            ? 'Tudo sincronizado com o servidor central.'
+            : `${pendentes} registo(s) à espera de envio ao servidor central.`}
       </p>
 
       <div className="flex flex-wrap gap-2">
