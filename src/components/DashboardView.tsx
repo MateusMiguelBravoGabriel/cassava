@@ -116,6 +116,20 @@ function computePhytosanitaryRisk(tempC: number, humPct: number, rainMm: number)
 }
 
 // Devolve classes semânticas (modo diurno e noturno) para o tipo de ocorrência
+// Data e hora legíveis: usa o timestamp ISO quando existe (hora garantida);
+// registos antigos (Fases anteriores) podem ter só a data guardada em `data`.
+function rotuloDataHora(item: HistoryRecord): string {
+  if (item.timestamp) {
+    const d = new Date(item.timestamp);
+    if (!Number.isNaN(d.getTime())) {
+      const data = d.toLocaleDateString('pt-PT', {day: '2-digit', month: 'short', year: 'numeric'});
+      const hora = d.toLocaleTimeString('pt-PT', {hour: '2-digit', minute: '2-digit'});
+      return `${data} · ${hora}`;
+    }
+  }
+  return item.data;
+}
+
 function getTypeBadgeClass(tipo?: string) {
   if (tipo === 'Saudável') {
     return 'bg-[#D8F5DF] text-[#003916] dark:bg-[#1B7A3C]/35 dark:text-[#ABFFB7]';
@@ -1480,28 +1494,33 @@ export function DashboardView({
 
                       {/* Filtros + Busca rápida */}
                       <div className="flex flex-col gap-2">
-                        <div role="group" aria-label="Filtrar histórico" className="grid grid-cols-4 gap-1 p-1 rounded-full apple-glass-well">
+                        <div role="group" aria-label="Filtrar histórico" className="flex gap-1 p-1 rounded-full apple-glass-well">
                           {(
                             [
-                              ['todos', 'Todos'],
-                              ['mandioca', 'Mandioca'],
-                              ['milho', 'Milho'],
-                              ['alertas', 'Alertas'],
+                              ['todos', 'Todos', 'bi-grid-3x3-gap-fill'],
+                              ['mandioca', 'Mandioca', 'bi-flower1'],
+                              ['milho', 'Milho', 'bi-tree'],
+                              ['alertas', 'Alertas', 'bi-exclamation-triangle-fill'],
                             ] as const
-                          ).map(([fid, label]) => {
+                          ).map(([fid, label, icone]) => {
                             const active = historyFilter === fid;
                             return (
                               <button
                                 key={fid}
                                 type="button"
-                                onClick={() => setHistoryFilter(fid)}
-                                className={`py-1 rounded-full text-[11px] font-semibold transition ${
+                                aria-pressed={active}
+                                onClick={() => {
+                                  vibrar();
+                                  setHistoryFilter(fid);
+                                }}
+                                className={`flex-1 min-h-[44px] px-1.5 rounded-full text-xs font-semibold transition inline-flex items-center justify-center gap-1 whitespace-nowrap ${
                                   active
                                     ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
-                                    : 'text-[#3F493F] dark:text-[#BECABC]'
+                                    : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
                                 }`}
                               >
-                                {label}
+                                <i className={`bi ${icone} text-[13px] ${active ? '' : 'opacity-70'}`} aria-hidden="true"></i>
+                                <span>{label}</span>
                               </button>
                             );
                           })}
@@ -1556,7 +1575,11 @@ export function DashboardView({
                                   </div>
                                   <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC] truncate">
                                     {item.talhao ? `${item.talhao} · ` : ''}
-                                    {item.cultura} · {item.data}
+                                    {item.cultura}
+                                  </p>
+                                  <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC] truncate flex items-center gap-1">
+                                    <i className="bi bi-clock text-[10px] opacity-70" aria-hidden="true"></i>
+                                    {rotuloDataHora(item)}
                                   </p>
                                 </div>
                               </div>
