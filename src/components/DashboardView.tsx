@@ -27,7 +27,7 @@ import {ScreeningQuiz} from './ScreeningQuiz';
 import {SyncCard} from './SyncCard';
 const EpidemiologyView = lazy(() => import('./EpidemiologyView').then((m) => ({default: m.EpidemiologyView})));
 import {consultarChatRag, guiasComplementares} from '../utils/ragEngine';
-import {falarRecomendacoes, temSuporteVoz} from '../utils/tts';
+import {falar, falarRecomendacoes, pararFala, temSuporteVoz} from '../utils/tts';
 import {obterLocalizacao, ErroGps} from '../utils/gps';
 import {marcarSincronizados, syncPending} from '../utils/syncService';
 import {
@@ -47,12 +47,18 @@ const classesConfig = classesCampoData as unknown as ClassesCampoConfig;
 // Filtros disponíveis no histórico local de diagnósticos
 type HistoryFilter = 'todos' | 'mandioca' | 'milho' | 'alertas';
 
-// Estrutura de uma mensagem no chat agronômico offline
+// Estrutura de uma mensagem no chat agronômico offline (design 2.2 — Fase E):
+// respostas do bot com sinais em bullets, bloco "Dica:" destacado, fonte citada
+// e nível de confiança — em vez de um único bloco de texto corrido.
 interface ChatMessage {
   id: string;
   role: 'user' | 'bot';
   title?: string;
   body: string;
+  bullets?: string[];
+  dica?: string;
+  fonte?: string;
+  confianca?: 'alta' | 'media' | 'baixa';
 }
 
 // Estado da meteorologia em tempo real obtida via Open-Meteo
@@ -204,10 +210,17 @@ export function DashboardView({
     {
       id: 'welcome',
       role: 'bot',
-      title: 'Assistente Agronômico Offline',
-      body: 'Base local pronta sem internet (Mandioca, Milho, Tomate, Batata, Café, Feijão e Banana). Descreva um sintoma ou escolha um tema rápido.',
+      body: 'Olá! 👋 Como posso ajudar com suas culturas?',
+      bullets: [
+        'Descreva o sintoma que observa (ex.: "folhas amarelas com mosaico na mandioca").',
+        'Ou toque numa das perguntas rápidas abaixo.',
+      ],
+      dica: 'Funciona 100% sem internet — a base de conhecimento está guardada no telemóvel.',
+      fonte: 'Base de Conhecimento AgroDoença',
     },
   ]);
+  // Id da mensagem do bot que está a ser lida em voz alta (para alternar ouvir/parar)
+  const [mensagemFalada, setMensagemFalada] = useState<string | null>(null);
 
   // Clima real via Open-Meteo (quando online) ou cálculo manual em campo (offline)
   const [weather, setWeather] = useState<LiveWeatherState>({
@@ -645,38 +658,73 @@ export function DashboardView({
     const matches = guiasComplementares(trimmed, crop);
     const botMsgs: ChatMessage[] =
       rag !== null
-        ? [
-            {
-              id: `b-${Date.now()}`,
-              role: 'bot',
-              title: `${rag.titulo} — confiança ${rag.confianca}`,
-              body:
-                `${rag.corpo}\n\nFontes: ${rag.fontes.join('; ')}` +
-                (matches.length > 1
-                  ? `\n\nGuias locais relacionados: ${matches
-                      .slice(0, 3)
-                      .map((m) => m.titulo)
-                      .join(' · ')}`
-                  : ''),
-            },
-          ]
+        ? (() => {
+            // Resposta estruturada (Fase E): texto principal, sinais em bullets,
+            // "Dica" de um guia real de manejo/prevenção e fonte citada.
+            const paragrafos = rag.corpo.split('\n\n');
+            const principal = paragrafos.filter((p) => !p.startsWith('▪')).join('\n\n');
+            const bullets = paragrafos
+              .filter((p) => p.startsWith('▪'))
+              .map((p) => p.replace(/^▪\s*/, ''));
+            // "Dica": usa um guia complementar de manejo/prevenção/controle da própria base
+            const guiaDica = matches.find((m) =>
+              /manejo|preven|controle|controlo|tratamento|controle biol/i.test(m.titulo),
+            );
+            return [
+              {
+                id: `b-${Date.now()}`,
+                role: 'bot' as const,
+                title: rag.titulo,
+                body: principal,
+                bullets: bullets.length > 0 ? bullets : undefined,
+                dica: guiaDica?.resposta,
+                fonte:
+                  `Base de Conhecimento AgroDoença · ${rag.fontes.join(', ')}` +
+                  (matches.length > 1
+                    ? ` · Relacionados: ${matches
+                        .slice(0, 3)
+                        .map((m) => m.titulo)
+                        .join(' · ')}`
+                    : ''),
+                confianca: rag.confianca,
+              },
+            ];
+          })()
         : matches.length > 0
           ? matches.map((m, i) => ({
               id: `b-${Date.now()}-${i}`,
-              role: 'bot',
+              role: 'bot' as const,
               title: `${m.titulo} (${m.culturas.join(', ')})`,
               body: m.resposta,
+              fonte: 'Base de Conhecimento AgroDoença',
             }))
           : [
             {
               id: `b-${Date.now()}`,
-              role: 'bot',
+              role: 'bot' as const,
               title: 'Nenhum sintoma exato encontrado',
               body: 'Tente incluir a cultura (mandioca, milho, tomate, batata, café, feijão ou banana) e o sintoma observado (ex.: folha amarela, manchas escuras, murcha ou lagarta).',
             },
           ];
 
     setChatMessages((prev) => [...prev, userMsg, ...botMsgs]);
+  };
+
+  // Lê a resposta do bot em voz alta (TTS) ou para a leitura em curso
+  const ouvirMensagem = (msg: ChatMessage) => {
+    if (mensagemFalada === msg.id) {
+      pararFala();
+      setMensagemFalada(null);
+      return;
+    }
+    const partes = [
+      msg.title,
+      msg.body,
+      ...(msg.bullets ?? []),
+      msg.dica ? `Dica: ${msg.dica}` : '',
+    ].filter(Boolean);
+    const ok = falar(partes.join('. '));
+    setMensagemFalada(ok ? msg.id : null);
   };
 
   // Envia a pergunta escrita pelo utilizador no formulário do chat
@@ -1754,6 +1802,17 @@ export function DashboardView({
                         Pergunte sobre mandioca, milho e outras culturas — funciona sem internet.
                       </p>
                     </div>
+                    <span
+                      title={isOnline ? 'Com ligação à internet — o conhecimento funciona mesmo assim, offline' : 'Sem internet — o conhecimento continua a funcionar, está guardado no telemóvel'}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                        isOnline
+                          ? 'bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91]'
+                          : 'bg-[#FFECD6] dark:bg-[#B25E00]/25 text-[#B25E00] dark:text-[#FFECD6]'
+                      }`}
+                    >
+                      <i className={`bi ${isOnline ? 'bi-wifi' : 'bi-cloud-slash-fill'} text-xs`} aria-hidden="true"></i>
+                      {isOnline ? 'Com internet' : 'Offline'}
+                    </span>
                   </header>
 
                   {/* Separadores (design 2.2) */}
@@ -1789,25 +1848,81 @@ export function DashboardView({
                   {saberTab === 'perguntar' && (
                   <>
                   <div className="flex flex-col gap-3 max-h-[55vh] sm:max-h-[26rem] overflow-y-auto pr-1">
-                    {chatMessages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className={
-                          msg.role === 'user'
-                            ? 'self-end max-w-[85%] p-3.5 rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
-                            : 'self-start max-w-[92%] p-3.5 rounded-2xl apple-glass-well border border-white/50 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB]'
-                        }
-                      >
-                        {msg.title && (
-                          <p className="font-headline text-sm sm:text-base font-bold text-[#00602A] dark:text-[#80DA91] mb-1">
-                            {msg.title}
-                          </p>
-                        )}
-                        <p className={`text-sm ${msg.role === 'user' ? 'text-white' : 'text-[#3F493F] dark:text-[#BECABC]'}`}>
-                          {msg.body}
-                        </p>
-                      </div>
-                    ))}
+                    {chatMessages.map((msg) =>
+                      msg.role === 'user' ? (
+                        <div
+                          key={msg.id}
+                          className="self-end max-w-[85%] p-3.5 rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm"
+                        >
+                          <p className="text-sm text-white">{msg.body}</p>
+                        </div>
+                      ) : (
+                        <div
+                          key={msg.id}
+                          className="self-start max-w-[92%] p-3.5 rounded-2xl apple-glass-well border border-white/50 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB] flex flex-col gap-2"
+                        >
+                          {msg.title && (
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="font-headline text-sm sm:text-base font-bold text-[#00602A] dark:text-[#80DA91]">
+                                {msg.title}
+                              </p>
+                              {msg.confianca && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91]">
+                                  Confiança: {msg.confianca}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          {msg.body && (
+                            <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">{msg.body}</p>
+                          )}
+                          {msg.bullets && msg.bullets.length > 0 && (
+                            <ul className="flex flex-col gap-1">
+                              {msg.bullets.map((b, bi) => (
+                                <li key={bi} className="flex items-start gap-1.5 text-sm text-[#3F493F] dark:text-[#BECABC]">
+                                  <i className="bi bi-caret-right-fill text-[#00602A] dark:text-[#80DA91] mt-0.5 shrink-0" aria-hidden="true"></i>
+                                  <span>{b}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {msg.dica && (
+                            <div className="p-2.5 rounded-xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/25 flex items-start gap-2">
+                              <i className="bi bi-lightbulb-fill text-[#00602A] dark:text-[#80DA91] mt-0.5 shrink-0" aria-hidden="true"></i>
+                              <p className="text-sm text-[#181D18] dark:text-[#DFE4DB]">
+                                <span className="font-bold">Dica:</span> {msg.dica}
+                              </p>
+                            </div>
+                          )}
+                          {(msg.fonte || temSuporteVoz()) && (
+                            <div className="flex items-center justify-between gap-2 pt-0.5">
+                              {msg.fonte ? (
+                                <p className="text-[11px] italic text-[#3F493F] dark:text-[#BECABC] min-w-0 truncate">
+                                  Fonte: {msg.fonte}
+                                </p>
+                              ) : (
+                                <span />
+                              )}
+                              {temSuporteVoz() && (msg.body || msg.bullets || msg.dica) && (
+                                <button
+                                  type="button"
+                                  onClick={() => ouvirMensagem(msg)}
+                                  title={mensagemFalada === msg.id ? 'Parar leitura' : 'Ouvir resposta'}
+                                  aria-label={mensagemFalada === msg.id ? 'Parar leitura em voz alta' : 'Ouvir resposta em voz alta'}
+                                  className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition ${
+                                    mensagemFalada === msg.id
+                                      ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white'
+                                      : 'text-[#00602A] dark:text-[#80DA91] hover:bg-white/60 dark:hover:bg-white/10'
+                                  }`}
+                                >
+                                  <i className={`bi ${mensagemFalada === msg.id ? 'bi-stop-circle-fill' : 'bi-volume-up-fill'} text-base`} aria-hidden="true"></i>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ),
+                    )}
                     <div ref={chatBottomRef} />
                   </div>
 
@@ -1817,8 +1932,8 @@ export function DashboardView({
                       type="text"
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
-                      placeholder="Descreva o sintoma ou cultura..."
-                      aria-label="Descreva o sintoma ou praga"
+                      placeholder="Digite a sua pergunta..."
+                      aria-label="Digite a sua pergunta"
                       className="flex-1 min-w-0 px-4 py-2.5 rounded-full apple-glass-well border-0 text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
                     />
                     <button
