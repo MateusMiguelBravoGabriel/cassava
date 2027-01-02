@@ -2,7 +2,7 @@
 // Envio manual e contagem de registos pendentes — sem login: o servidor
 // aceita diagnósticos anónimos (offline-first, sem conta obrigatória).
 import {useState} from 'react';
-import {syncPending, marcarSincronizados, servidorConfigurado} from '../utils/syncService';
+import {syncPending, marcarSincronizados, servidorConfigurado, enderecoServidor} from '../utils/syncService';
 import {mensagemAmigavel} from '../utils/mensagens';
 import type {HistoryRecord} from '../types/agro';
 
@@ -56,6 +56,15 @@ export function SyncCard({history, persistHistory, onNotify, isOnline}: SyncCard
             ? 'Tudo sincronizado com o servidor central.'
             : `${pendentes} registo(s) à espera de envio ao servidor central.`}
       </p>
+
+      {/* Quando há servidor configurado, mostramos o endereço para onde os
+          dados vão — o agricultor/extensionista pode confirmar que é o certo. */}
+      {servidorConfigurado() && (
+        <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC] break-all">
+          <i className="bi bi-hdd-network mr-1" aria-hidden="true"></i>
+          Servidor: {enderecoServidor()}
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <button

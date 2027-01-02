@@ -238,6 +238,9 @@ export function DashboardView({
   ]);
   // Id da mensagem do bot que está a ser lida em voz alta (para alternar ouvir/parar)
   const [mensagemFalada, setMensagemFalada] = useState<string | null>(null);
+  // true enquanto a voz está a ler a recomendação do resultado do diagnóstico
+  // (permite ao botão do resultado ALTERNAR: 1.º toque lê, 2.º toque para)
+  const [aFalarResultado, setAFalarResultado] = useState(false);
 
   // Clima real via Open-Meteo (quando online) ou cálculo manual em campo (offline)
   const [weather, setWeather] = useState<LiveWeatherState>({
@@ -1227,13 +1230,24 @@ export function DashboardView({
                               {temSuporteVoz() && vozAtiva && (
                                 <button
                                   type="button"
-                                  onClick={() => falarRecomendacoes(topCls.nome, topCls.tipo, topCls.recomendacoes)}
-                                  title="Ouvir recomendação por voz (toque de novo para parar)"
-                                  aria-label="Ouvir recomendação"
+                                  // Alterna: 1.º toque começa a ler, 2.º toque PARA.
+                                  // Antes tocava de novo e recomeçava a leitura do início
+                                  // (a voz nunca parava — bug reportado na auditoria).
+                                  onClick={() => {
+                                    if (aFalarResultado) {
+                                      pararFala();
+                                      setAFalarResultado(false);
+                                      return;
+                                    }
+                                    const ok = falarRecomendacoes(topCls.nome, topCls.tipo, topCls.recomendacoes);
+                                    setAFalarResultado(ok);
+                                  }}
+                                  title={aFalarResultado ? 'Parar leitura' : 'Ouvir recomendação por voz'}
+                                  aria-label={aFalarResultado ? 'Parar leitura da recomendação' : 'Ouvir recomendação por voz'}
                                   className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
                                 >
-                                  <i className="bi bi-volume-up-fill text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
-                                  <span>Ouvir recomendação</span>
+                                  <i className={`bi ${aFalarResultado ? 'bi-stop-circle-fill' : 'bi-volume-up-fill'} text-sm text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
+                                  <span>{aFalarResultado ? 'Parar leitura' : 'Ouvir recomendação'}</span>
                                 </button>
                               )}
                               <button

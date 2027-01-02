@@ -43,13 +43,23 @@ export function EpidemiologyView({isOnline, onNotify}: EpidemiologyViewProps) {
   const [filtroCultura, setFiltroCultura] = useState('');
   const [filtroPeriodo, setFiltroPeriodo] = useState<FiltroPeriodo>('todos');
 
-  // Cache local (Fase 7 — offline-first): stats e focos guardados no telefone
+  // Cache local (Fase 7 — offline-first): stats e focos guardados no telefone.
+  // VALIDA a forma dos dados antes de usar: se o JSON guardado estiver
+  // corrompido/antigo, devolvemos null em vez de mostrar um painel partido.
   const lerCache = useCallback((): {stats: StatsEpidemiologicas; pontos: PontoGeo[]} | null => {
     try {
       const bruto = localStorage.getItem('agrodoenca_painel_cache');
-      return bruto ? JSON.parse(bruto) as {stats: StatsEpidemiologicas; pontos: PontoGeo[]} : null;
+      if (!bruto) return null;
+      const dados = JSON.parse(bruto) as {stats: StatsEpidemiologicas; pontos: PontoGeo[]} | null;
+      if (!dados || typeof dados !== 'object') return null;
+      const s = dados.stats;
+      const g = dados.pontos;
+      // Campos mínimos que o painel usa — se faltar algum, cache inválida
+      if (!s || typeof s.total !== 'number' || typeof s.por_doenca !== 'object' || typeof s.evolucao_mensal !== 'object') return null;
+      if (!Array.isArray(g)) return null;
+      return {stats: s, pontos: g};
     } catch {
-      return null;
+      return null; // JSON corrompido — ignorar a cache
     }
   }, []);
 

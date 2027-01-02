@@ -19,6 +19,13 @@ export function servidorConfigurado(): boolean {
   return API_BASE.length > 0;
 }
 
+/** Endereço do servidor central configurado (string vazia se não houver).
+ *  Usado no cartão de Sincronização para mostrar ao utilizador PARA ONDE
+ *  os diagnósticos vão ser enviados (transparência). */
+export function enderecoServidor(): string {
+  return API_BASE;
+}
+
 function falhaServidor(): Error {
   return new Error(
     'Servidor central não configurado — os diagnósticos ficam guardados no telefone.',
