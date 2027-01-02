@@ -257,13 +257,14 @@ export function DashboardView({
     {
       id: 'welcome',
       role: 'bot',
-      body: 'Olá! 👋 Como posso ajudar com suas culturas?',
+      // Mensagem de boas-vindas COMPACTA (bug da captura: ocupava meio ecrã)
+      body: 'Olá! 👋 Pergunte sobre mandioca ou milho.',
       bullets: [
-        'Descreva o sintoma que observa (ex.: "folhas amarelas com mosaico na mandioca").',
-        'Ou toque numa das perguntas rápidas abaixo.',
+        'Escreva o sintoma: ex. "folhas amarelas com mosaico".',
+        'Ou toque numa pergunta rápida abaixo.',
       ],
-      dica: 'Funciona 100% sem internet — a base de conhecimento está guardada no telemóvel.',
-      fonte: 'Base de Conhecimento AgroDoença',
+      dica: 'Funciona sem internet — conhecimento no telemóvel.',
+      fonte: 'Base AgroDoença',
     },
   ]);
   // Id da mensagem do bot que está a ser lida em voz alta (para alternar ouvir/parar)
@@ -1985,26 +1986,31 @@ export function DashboardView({
                 className="flex flex-col rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border sm:border-[#BECABC]/40 dark:sm:border-[#3F493F]/70 chat-altura"
               >
                 {/* Cabeçalho da conversa (barra verde, como nas apps de chat) */}
-                <header className="flex items-center gap-2.5 px-3 py-2.5 bg-[#00602A] dark:bg-[#123E20] text-white shrink-0">
-                  <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-hidden="true">
-                    <i className="bi bi-robot text-lg"></i>
+                <header className="flex items-center gap-2 px-3 py-2 bg-[#00602A] dark:bg-[#123E20] text-white shrink-0">
+                  <span className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-hidden="true">
+                    <i className="bi bi-robot"></i>
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h2 className="font-headline text-sm sm:text-base font-bold truncate">
+                    <h2 className="font-headline text-[13px] sm:text-base font-bold leading-tight">
                       Assistente AgroDoença
                     </h2>
-                    <p className="text-[11px] text-white/80 truncate flex items-center gap-1">
-                      <i className={`bi ${isOnline ? 'bi-wifi' : 'bi-cloud-slash-fill'} text-[10px]`} aria-hidden="true"></i>
+                    {/* Sem truncate: em ecrãs estreitos o estado quebra linha em
+                        vez de ficar cortado horizontalmente */}
+                    <p className="text-[11px] text-white/85 leading-snug break-words">
+                      <i className={`bi ${isOnline ? 'bi-wifi' : 'bi-cloud-slash-fill'} text-[10px] mr-0.5`} aria-hidden="true"></i>
                       {isOnline
-                        ? 'Com internet — responde sempre'
-                        : 'Offline — respostas guardadas no telemóvel'}
+                        ? 'Com internet · também funciona sem'
+                        : 'Sem internet · respostas no telemóvel'}
                     </p>
                   </div>
                 </header>
 
                   {/* Separadores — tira fina por baixo do cabeçalho, largura total
                       (perguntar / doenças / prevenção) */}
-                  <div role="tablist" aria-label="Secções do conhecimento" className="flex items-center gap-1 px-2 py-1.5 shrink-0 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60 bg-white/50 dark:bg-white/5">
+                  {/* Separadores com scroll horizontal CONTROLADO em ecrãs muito
+                      estreitos (sem barra visível): nunca cortam palavras nem
+                      escondem opções */}
+                  <div role="tablist" aria-label="Secções do conhecimento" className="flex items-center gap-1 px-2 py-1.5 shrink-0 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60 bg-white/50 dark:bg-white/5 overflow-x-auto sem-scrollbar">
                     {(
                       [
                         ['perguntar', 'Perguntar'],
@@ -2023,7 +2029,7 @@ export function DashboardView({
                             vibrar();
                             setSaberTab(id);
                           }}
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 whitespace-nowrap ${
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition active:scale-95 whitespace-nowrap shrink-0 ${
                             ativo
                               ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
                               : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
@@ -2044,18 +2050,18 @@ export function DashboardView({
                       msg.role === 'user' ? (
                         <div
                           key={msg.id}
-                          className="self-end max-w-[85%] p-3.5 rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm min-w-0"
+                          className="self-end max-w-[85%] p-3 rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm min-w-0"
                         >
-                          <p className="text-sm text-white break-words [overflow-wrap:anywhere]">{msg.body}</p>
+                          <p className="text-[13px] text-white break-words [overflow-wrap:anywhere]">{msg.body}</p>
                         </div>
                       ) : (
                         <div
                           key={msg.id}
-                          className="self-start max-w-[92%] p-3.5 rounded-2xl bg-white/90 dark:bg-[#1E2620] shadow-sm border border-[#BECABC]/30 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB] flex flex-col gap-2 min-w-0 break-words"
+                          className="self-start max-w-[92%] p-3 rounded-2xl bg-white/90 dark:bg-[#1E2620] shadow-sm border border-[#BECABC]/30 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB] flex flex-col gap-1.5 min-w-0 break-words"
                         >
                           {msg.title && (
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-headline text-sm sm:text-base font-bold text-[#00602A] dark:text-[#80DA91]">
+                              <p className="font-headline text-[13px] sm:text-sm font-bold text-[#00602A] dark:text-[#80DA91]">
                                 {msg.title}
                               </p>
                               {msg.confianca && (
@@ -2066,12 +2072,12 @@ export function DashboardView({
                             </div>
                           )}
                           {msg.body && (
-                            <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">{msg.body}</p>
+                            <p className="text-[13px] text-[#3F493F] dark:text-[#BECABC]">{msg.body}</p>
                           )}
                           {msg.bullets && msg.bullets.length > 0 && (
-                            <ul className="flex flex-col gap-1">
+                            <ul className="flex flex-col gap-0.5">
                               {msg.bullets.map((b, bi) => (
-                                <li key={bi} className="flex items-start gap-1.5 text-sm text-[#3F493F] dark:text-[#BECABC]">
+                                <li key={bi} className="flex items-start gap-1.5 text-[13px] text-[#3F493F] dark:text-[#BECABC]">
                                   <i className="bi bi-caret-right-fill text-[#00602A] dark:text-[#80DA91] mt-0.5 shrink-0" aria-hidden="true"></i>
                                   <span>{b}</span>
                                 </li>
@@ -2079,9 +2085,9 @@ export function DashboardView({
                             </ul>
                           )}
                           {msg.dica && (
-                            <div className="p-2.5 rounded-xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/25 flex items-start gap-2">
-                              <i className="bi bi-lightbulb-fill text-[#00602A] dark:text-[#80DA91] mt-0.5 shrink-0" aria-hidden="true"></i>
-                              <p className="text-sm text-[#181D18] dark:text-[#DFE4DB]">
+                            <div className="p-2 rounded-lg bg-[#D8F5DF]/70 dark:bg-[#1B7A3C]/25 flex items-start gap-1.5">
+                              <i className="bi bi-lightbulb-fill text-[11px] text-[#00602A] dark:text-[#80DA91] mt-0.5 shrink-0" aria-hidden="true"></i>
+                              <p className="text-[11px] leading-snug text-[#181D18] dark:text-[#DFE4DB]">
                                 <span className="font-bold">Dica:</span> {msg.dica}
                               </p>
                             </div>
@@ -2089,7 +2095,7 @@ export function DashboardView({
                           {(msg.fonte || temSuporteVoz()) && (
                             <div className="flex items-center justify-between gap-2 pt-0.5">
                               {msg.fonte ? (
-                                <p className="text-[11px] italic text-[#3F493F] dark:text-[#BECABC] min-w-0 truncate">
+                                <p className="text-[10px] italic text-[#3F493F] dark:text-[#BECABC] min-w-0 truncate">
                                   Fonte: {msg.fonte}
                                 </p>
                               ) : (
@@ -2101,7 +2107,7 @@ export function DashboardView({
                                   onClick={() => ouvirMensagem(msg)}
                                   title={mensagemFalada === msg.id ? 'Parar leitura' : 'Ouvir resposta'}
                                   aria-label={mensagemFalada === msg.id ? 'Parar leitura em voz alta' : 'Ouvir resposta em voz alta'}
-                                  className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition ${
+                                  className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center transition ${
                                     mensagemFalada === msg.id
                                       ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white'
                                       : 'text-[#00602A] dark:text-[#80DA91] hover:bg-white/60 dark:hover:bg-white/10'
@@ -2661,7 +2667,7 @@ export function DashboardView({
       {/* Barra inferior nativa sólida (apenas telemóvel) — Fase 5 */}
       <nav
         aria-label="Navegação móvel"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bottom-nav-nativa grid grid-cols-5 gap-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bottom-nav-nativa grid grid-cols-5 gap-0.5"
       >
         {navItems.map(([id, icon, label]) => {
           const active = activeView === id;
@@ -2677,7 +2683,7 @@ export function DashboardView({
                   : 'text-[#3F493F] dark:text-[#BECABC]'
               }`}
             >
-              <i className={`bi ${icon} text-[22px]`} aria-hidden="true"></i>
+              <i className={`bi ${icon} text-[20px]`} aria-hidden="true"></i>
               <span className="nav-label">{id === 'chat' ? 'Saber' : label}</span>
             </button>
           );

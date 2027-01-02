@@ -301,17 +301,27 @@ nav,
   width: 100%;
   min-width: 0; /* células iguais — o rótulo nunca empurra os vizinhos */
   min-height: 48px;
-  padding: 0 2px;
+  padding: 0 1px; /* máxima largura útil para os rótulos (célula de 62-72px) */
   touch-action: manipulation;
 }
 
 .bottom-nav-nativa .nav-item .nav-label {
-  font-size: 11px;
+  /* SEM reticências: os 5 nomes cabem a 10px numa célula de 62px+ (320/5).
+     Antes a 11px com ellipsis, "Diagnóstico" e "Definições" ficavam cortados. */
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
   white-space: nowrap;
   line-height: 1.2;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis; /* "Conhecimento…" em vez de sobrepor "Definições" */
+}
+
+/* Scroll horizontal SEM barra visível (separadores do Saber em ecrãs estreitos) */
+.sem-scrollbar {
+  scrollbar-width: none; /* Firefox */
+}
+.sem-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome/WebView Android */
 }
 
 /* Cabeçalho nativo — sólido */
