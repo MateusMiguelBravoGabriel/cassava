@@ -298,13 +298,3 @@ nav,
   border-bottom: 1px solid #333d33;
 }
 
-.cultura-scroll {
-  overflow-x: auto;
-  white-space: nowrap;
-  scrollbar-width: none;
-  padding-right: 16px;
-}
-
-.cultura-scroll::-webkit-scrollbar {
-  display: none;
-}

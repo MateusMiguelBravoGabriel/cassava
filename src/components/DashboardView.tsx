@@ -877,38 +877,11 @@ export function DashboardView({
   return (
     <div className="min-h-screen relative overflow-x-clip text-[#181D18] dark:text-[#DFE4DB] pb-[120px] md:pb-8 transition-colors">
       <div className="max-w-[430px] md:max-w-5xl mx-auto px-4 pt-3 flex flex-col gap-4">
-        {/* Cabeçalho nativo sólido em 2 linhas (Fase 4); no telemóvel vai de borda a borda */}
-        <header className="header-nativo -mx-4 -mt-3 px-4 pt-3 md:mx-0 md:mt-0 md:px-0 md:rounded-2xl md:sticky md:top-3 z-30 flex flex-col gap-2.5">
-          {/* Linha 1: logótipo + título + tema */}
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={onAbrirSobre}
-              title="Sobre a aplicação"
-              className="flex items-center gap-2 shrink-0 text-left"
-            >
-              <img src="logo-app.png" alt="" className="w-8 h-8 rounded-full shadow-sm shadow-[#00602A]/25" />
-              <span className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB] whitespace-nowrap">
-                AgroDoença
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              title={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
-              aria-label={isDark ? 'Mudar para modo diurno' : 'Mudar para modo noturno'}
-              className="w-12 h-12 rounded-full apple-pill-btn flex items-center justify-center text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition shrink-0"
-            >
-              <i className={`bi ${isDark ? 'bi-sun-fill' : 'bi-moon-stars-fill'} text-base`} aria-hidden="true"></i>
-            </button>
-          </div>
-
-          {/* Linha 2: navegação (desktop) + seletor de cultura — só nas vistas que usam a cultura */}
-          <div className={`flex items-center justify-between gap-2 ${
-            activeView === 'inicio' || activeView === 'diagnostico' ? '' : 'hidden md:flex'
-          }`}>
-            <nav aria-label="Navegação principal" className="hidden md:flex items-center">
+        {/* Barra superior removida (pedido): no telemóvel a app começa direta no conteúdo,
+            como uma aplicação nativa. O PC mantém a navegação em pílulas no topo.
+            Tema → Definições · Sobre → Definições · Cultura → Diagnóstico/Início/Triagem */}
+        <header className="hidden md:flex md:sticky md:top-3 z-30 justify-center">
+          <nav aria-label="Navegação principal" className="flex items-center">
               <div role="tablist" aria-label="Secções" className="inline-flex items-center gap-1 p-1 rounded-full apple-glass-well">
                 {navItems.map(([id, icon, label]) => {
                   const active = activeView === id;
@@ -931,36 +904,7 @@ export function DashboardView({
                   );
                 })}
               </div>
-            </nav>
-
-            {(activeView === 'inicio' || activeView === 'diagnostico') && (
-            <div role="group" aria-label="Cultura" className="cultura-scroll flex items-center gap-2">
-              {(
-                [
-                  ['mandioca', 'Mandioca'],
-                  ['milho', 'Milho'],
-                ] as const
-              ).map(([cId, label]) => {
-                const active = crop === cId;
-                return (
-                  <button
-                    key={cId}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => handleCropChange(cId)}
-                    className={`px-4 py-2 rounded-full text-sm font-semibold transition whitespace-nowrap shrink-0 ${
-                      active
-                        ? 'bg-[#14532d] text-white shadow-sm'
-                        : 'bg-[#eef2ee] dark:bg-[#202820] text-[#3F493F] dark:text-[#BECABC] hover:bg-[#e2e8e0] dark:hover:bg-[#283228]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-            )}
-          </div>
+          </nav>
         </header>
 
         {/* Main Content */}
@@ -981,6 +925,33 @@ export function DashboardView({
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {/* Seletor de cultura (a barra superior foi removida — a escolha vive aqui) */}
+                      <div role="group" aria-label="Cultura" className="flex items-center gap-1.5">
+                        {(
+                          [
+                            ['mandioca', 'Mandioca', '🌿'],
+                            ['milho', 'Milho', '🌽'],
+                          ] as const
+                        ).map(([cId, label, simbolo]) => {
+                          const active = crop === cId;
+                          return (
+                            <button
+                              key={cId}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => handleCropChange(cId)}
+                              className={`px-3 py-1.5 min-h-[44px] rounded-full text-xs font-semibold transition inline-flex items-center gap-1 whitespace-nowrap ${
+                                active
+                                  ? 'bg-[#14532d] text-white shadow-sm'
+                                  : 'bg-[#eef2ee] dark:bg-[#202820] text-[#3F493F] dark:text-[#BECABC] hover:bg-[#e2e8e0] dark:hover:bg-[#283228]'
+                              }`}
+                            >
+                              <span aria-hidden="true">{simbolo}</span>
+                              <span>{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                       <span
                         title={isOnline ? 'Com internet' : 'Sem internet — a funcionar offline'}
                         className="px-3 py-1 rounded-full apple-glass-well text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]"
@@ -1347,10 +1318,10 @@ export function DashboardView({
               <div className="grid grid-cols-2 gap-3">
                 {(
                   [
-                    ['mandioca', 'Mandioca', 'bi-flower1'],
-                    ['milho', 'Milho', 'bi-flower2'],
+                    ['mandioca', 'Mandioca', '🌿'],
+                    ['milho', 'Milho', '🌽'],
                   ] as const
-                ).map(([cId, label, icon]) => (
+                ).map(([cId, label, simbolo]) => (
                   <button
                     key={cId}
                     type="button"
@@ -1360,7 +1331,7 @@ export function DashboardView({
                     }}
                     className="p-4 rounded-2xl apple-glass flex flex-col items-start gap-2 text-left hover:opacity-95 transition"
                   >
-                    <i className={`bi ${icon} text-2xl text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
+                    <span className="text-2xl leading-none" role="img" aria-label={label}>{simbolo}</span>
                     <span className="font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">
                       Diagnosticar {label}
                     </span>
@@ -1605,10 +1576,10 @@ export function DashboardView({
                         <div role="group" aria-label="Filtrar histórico" className="flex gap-1 p-1 rounded-full apple-glass-well">
                           {(
                             [
-                              ['todos', 'Todos', 'bi-grid-3x3-gap-fill'],
-                              ['mandioca', 'Mandioca', 'bi-flower1'],
-                              ['milho', 'Milho', 'bi-tree'],
-                              ['alertas', 'Alertas', 'bi-exclamation-triangle-fill'],
+                              ['todos', 'Todos', '▦'],
+                              ['mandioca', 'Mandioca', '🌿'],
+                              ['milho', 'Milho', '🌽'],
+                              ['alertas', 'Alertas', '⚠'],
                             ] as const
                           ).map(([fid, label, icone]) => {
                             const active = historyFilter === fid;
@@ -1627,7 +1598,7 @@ export function DashboardView({
                                     : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
                                 }`}
                               >
-                                <i className={`bi ${icone} hidden min-[380px]:inline text-[13px] ${active ? '' : 'opacity-70'}`} aria-hidden="true"></i>
+                                <span className={`hidden min-[380px]:inline text-[13px] leading-none ${active ? '' : 'opacity-70'}`} aria-hidden="true">{icone}</span>
                                 <span>{label}</span>
                               </button>
                             );
@@ -2523,7 +2494,7 @@ export function DashboardView({
               }`}
             >
               <i className={`bi ${icon} text-[22px]`} aria-hidden="true"></i>
-              <span className="nav-label">{label}</span>
+              <span className="nav-label">{id === 'chat' ? 'Saber' : label}</span>
             </button>
           );
         })}
