@@ -242,13 +242,12 @@
    por dentro — padrão de conversa, genérico em qualquer ecrã.
    dvh = altura real visível (correta com teclado/bara do Android); vh = fallback. */
 .chat-altura {
-  /* Telemóvel: a conversa PRENCHE o espaço entre o topo e a barra inferior
-     (encadeamento flex: raiz 100dvh → conteúdo → secção → conversa).
-     BUG CORRIGIDO: antes a altura era FIXA (calc 100dvh − 7,5rem) e as reservas
-     da página (120px para a barra + respiros) não coincidiam com esse desconto
-     → sobrava um buraco por baixo e a tela "não ocupava toda". */
-  flex: 1 1 0%;
-  min-height: 0;
+  /* Telemóvel: a altura EXATA é calculada por JavaScript em pixels
+     (window.innerHeight − barra inferior − respiro) e aplicada inline —
+     porque 100dvh/calc NÃO são suportados por WebViews antigos (Android 5-9)
+     e deixavam a conversa curta, sem campo de escrita e com buraco em baixo.
+     Este bloco é só a reserva enquanto o JS não mede (min-height razoável). */
+  min-height: 20rem;
   overscroll-behavior: contain; /* chegar ao fim da conversa não puxa a página inteira */
 }
 
