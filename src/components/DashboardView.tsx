@@ -39,7 +39,7 @@ import {
 import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
-type TabView = 'inicio' | 'diagnostico' | 'triagem' | 'chat' | 'clima' | 'satelite' | 'epidemiologia' | 'historico' | 'mais' | 'definicoes';
+type TabView = 'inicio' | 'diagnostico' | 'triagem' | 'chat' | 'clima' | 'satelite' | 'epidemiologia' | 'historico' | 'definicoes';
 // Filtros disponíveis no histórico local de diagnósticos
 type HistoryFilter = 'todos' | 'mandioca' | 'milho' | 'alertas';
 
@@ -137,10 +137,10 @@ export function DashboardView({
   // Itens de navegação: o Painel Epidemiológico é aberto a todos (app offline-first, sem login)
   const navItems: Array<[TabView, string, string]> = [
     ['inicio', 'bi bi-house-door-fill', 'Início'],
-    ['diagnostico', 'bi bi-camera-fill', 'Diagnosticar'],
-    ['triagem', 'bi bi-ui-checks', 'Triagem'],
-    ['chat', 'bi bi-chat-dots-fill', 'Saber'],
-    ['mais', 'bi bi-list', 'Mais'],
+    ['diagnostico', 'bi bi-camera-fill', 'Diagnóstico'],
+    ['historico', 'bi bi-clock-history', 'Histórico'],
+    ['chat', 'bi bi-journal-text', 'Conhecimento'],
+    ['definicoes', 'bi bi-gear-fill', 'Definições'],
   ];
   const [crop, setCrop] = useState<CropId>('mandioca');
 
@@ -1116,6 +1116,14 @@ export function DashboardView({
                               </button>
                               <button
                                 type="button"
+                                onClick={() => setActiveView('triagem')}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
+                              >
+                                <i className="bi bi-ui-checks text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                                <span>Fazer triagem</span>
+                              </button>
+                              <button
+                                type="button"
                                 onClick={handleSaveHistory}
                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold"
                               >
@@ -1267,13 +1275,41 @@ export function DashboardView({
                   <i className="bi bi-journal-text text-2xl" aria-hidden="true"></i>
                 </div>
                 <div>
-                  <p className="font-headline text-base font-bold text-[#181D18] dark:text-[#DFE4DB]">Saber mais</p>
+                  <p className="font-headline text-base font-bold text-[#181D18] dark:text-[#DFE4DB]">Conhecimento agronómico</p>
                   <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
                     Doenças, prevenção e tratamento — consulta local, sem internet.
                   </p>
                 </div>
                 <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
               </button>
+
+              {/* Ferramentas de campo (design 2.2) */}
+              <div>
+                <h2 className="font-headline text-base font-bold text-[#181D18] dark:text-[#DFE4DB] px-1 pb-2">
+                  Ferramentas de campo
+                </h2>
+                <div className="grid grid-cols-2 gap-3">
+                  {(
+                    [
+                      ['triagem', 'bi bi-ui-checks', 'Triagem guiada', 'Perguntas simples, sem foto'],
+                      ['clima', 'bi bi-cloud-sun-fill', 'Clima', 'Previsão e risco'],
+                      ['satelite', 'bi bi-geo-alt-fill', 'Parcela e GPS', 'Localizar a machamba'],
+                      ['epidemiologia', 'bi bi-bar-chart-fill', 'Painel', 'Mapa de casos (técnico)'],
+                    ] as const
+                  ).map(([id, icon, titulo, desc]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setActiveView(id)}
+                      className="p-4 rounded-2xl apple-glass flex flex-col items-start gap-1.5 text-left hover:opacity-95 transition"
+                    >
+                      <i className={`bi ${icon} text-xl text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
+                      <span className="font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">{titulo}</span>
+                      <span className="text-[11px] text-[#3F493F] dark:text-[#BECABC]">{desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </section>
           )}
 
@@ -1656,424 +1692,6 @@ export function DashboardView({
                   <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
                 </button>
               </div>
-            </section>
-          )}
-
-          {/* PAINEL 6: MAIS — ferramentas */}
-          {activeView === 'mais' && (
-            <section className="flex flex-col gap-5 anim-entrada">
-              <article className="rounded-2xl apple-glass overflow-hidden divide-y divide-[#e7ece5] dark:divide-[#2a332a]">
-                {(
-                  [
-                    ['clima', 'bi bi-cloud-sun-fill', 'Clima', 'Previsão e risco fitossanitário'],
-                    ['satelite', 'bi bi-geo-alt-fill', 'Parcela e GPS', 'Coordenadas e localização da sua machamba'],
-                    ['epidemiologia', 'bi bi-bar-chart-fill', 'Painel epidemiológico', 'Mapa de casos para extensionistas'],
-                    ['definicoes', 'bi bi-gear-fill', 'Definições', 'Tema, texto, armazenamento e sincronização'],
-                  ] as const
-                ).map(([id, icon, titulo, desc]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setActiveView(id)}
-                    className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#F0F5EC] dark:hover:bg-[#1c231c] transition"
-                  >
-                    <i className={`bi ${icon} text-xl text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
-                    <span className="min-w-0">
-                      <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">{titulo}</span>
-                      <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">{desc}</span>
-                    </span>
-                    <i className="bi bi-chevron-right ml-auto text-[#6F7A6E]" aria-hidden="true"></i>
-                  </button>
-                ))}
-              </article>
-            </section>
-          )}
-
-          {/* PAINEL 2: CHAT AGRONÔMICO 100% OFFLINE (7 CULTURAS) */}
-          {activeView === 'chat' && (
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Coluna principal de conversa local */}
-              <div className="lg:col-span-8">
-                <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
-                  <header className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
-                    <div>
-                      <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
-                        Conhecimento agronómico
-                      </h2>
-                      <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                        Pergunte sobre mandioca, milho e outras culturas — funciona sem internet.
-                      </p>
-                    </div>
-                  </header>
-
-                  {/* Lista rolável de perguntas do utilizador e respostas do RAG local */}
-                  <div className="flex flex-col gap-3 max-h-[55vh] sm:max-h-[26rem] overflow-y-auto pr-1">
-                    {chatMessages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className={
-                          msg.role === 'user'
-                            ? 'self-end max-w-[85%] p-3.5 rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
-                            : 'self-start max-w-[92%] p-3.5 rounded-2xl apple-glass-well border border-white/50 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB]'
-                        }
-                      >
-                        {msg.title && (
-                          <p className="font-headline text-sm sm:text-base font-bold text-[#00602A] dark:text-[#80DA91] mb-1">
-                            {msg.title}
-                          </p>
-                        )}
-                        <p className={`text-sm ${msg.role === 'user' ? 'text-white' : 'text-[#3F493F] dark:text-[#BECABC]'}`}>
-                          {msg.body}
-                        </p>
-                      </div>
-                    ))}
-                    <div ref={chatBottomRef} />
-                  </div>
-
-                  {/* Formulário de envio de dúvida agronômica */}
-                  <form onSubmit={handleChatSubmit} className="flex items-center gap-2 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60">
-                    <input
-                      type="text"
-                      value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
-                      placeholder="Descreva o sintoma ou cultura..."
-                      aria-label="Descreva o sintoma ou praga"
-                      className="flex-1 min-w-0 px-4 py-2.5 rounded-full apple-glass-well border-0 text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
-                    />
-                    <button
-                      type="submit"
-                      aria-label="Enviar pergunta"
-                      className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-md shadow-[#00602A]/20 hover:opacity-95 transition text-sm font-semibold shrink-0"
-                    >
-                      <i className="bi bi-send text-base" aria-hidden="true"></i>
-                      <span className="hidden sm:inline">Consultar</span>
-                    </button>
-                  </form>
-                </article>
-              </div>
-
-              {/* Barra lateral com atalhos de consulta rápida */}
-              <aside className="lg:col-span-4">
-                <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
-                  <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
-                    Temas rápidos
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {QUICK_CHAT_QUERIES.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => runOfflineChatQuery(item.query)}
-                        className="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB] hover:text-[#00602A] dark:hover:text-[#80DA91] transition"
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                </article>
-              </aside>
-            </section>
-          )}
-
-          {/* PAINEL 3: CLIMA & RISCO FITOSSANITÁRIO */}
-          {activeView === 'clima' && (
-            <section className="flex flex-col gap-5">
-              <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
-                    Localidade: {locName}
-                  </h2>
-                  <span className="font-mono text-xs text-[#3F493F] dark:text-[#BECABC] tabular-nums">
-                    {coords.lat.toFixed(3)}, {coords.lon.toFixed(3)}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <form onSubmit={handleLocSearchSubmit} className="relative flex items-center flex-1 min-w-48">
-                    <i aria-hidden="true" className="bi bi-search absolute left-3 text-[#3F493F] dark:text-[#899487] text-base pointer-events-none"></i>
-                    <input
-                      type="search"
-                      value={locSearch}
-                      onChange={(e) => setLocSearch(e.target.value)}
-                      placeholder="Pesquisar cidade..."
-                      aria-label="Pesquisar cidade"
-                      className="w-full pl-9 pr-4 py-2 rounded-full apple-glass-well border-0 text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
-                    />
-                  </form>
-                  <button
-                    type="button"
-                    onClick={handleGpsClick}
-                    disabled={aLocalizar}
-                    className="inline-flex items-center gap-1 px-4 py-2 min-h-[48px] rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB] disabled:opacity-60"
-                  >
-                    <i className={`bi ${aLocalizar ? 'bi-arrow-repeat' : 'bi-crosshair'} text-sm text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
-                    <span>{aLocalizar ? 'A localizar…' : 'GPS'}</span>
-                  </button>
-                  {PRESET_LOCATIONS.map((loc) => (
-                    <button
-                      key={loc.short}
-                      type="button"
-                      onClick={() => {
-                        setLocName(loc.full);
-                        setCoords({lat: loc.lat, lon: loc.lon});
-                      }}
-                      className="px-3 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white"
-                    >
-                      {loc.short}
-                    </button>
-                  ))}
-                </div>
-              </article>
-
-              {weather.status === 'loading' && (
-                <article className="p-6 rounded-2xl apple-glass text-sm text-[#3F493F] dark:text-[#BECABC]">
-                  A consultar dados meteorológicos reais em Open-Meteo...
-                </article>
-              )}
-
-              {weather.status === 'live' && weather.tempC !== null && (
-                <>
-                  <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-2xl bg-[#D3E8FF] dark:bg-[#003355] text-[#003355] dark:text-[#D3E8FF] flex items-center justify-center">
-                        <i className="bi bi-cloud-sun-fill text-3xl" aria-hidden="true"></i>
-                      </div>
-                      <div>
-                        <p className="font-headline text-3xl sm:text-4xl font-bold text-[#181D18] dark:text-[#DFE4DB] tabular-nums">
-                          {Math.round(weather.tempC)}°C
-                        </p>
-                        <p className="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
-                          Dados ao vivo Open-Meteo · {locName}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-5">
-                      <div>
-                        <span className="text-xs text-[#3F493F] dark:text-[#BECABC] block">Humidade</span>
-                        <span className="font-headline text-xl font-bold tabular-nums">
-                          {weather.humidityPct ?? '--'}%
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-xs text-[#3F493F] dark:text-[#BECABC] block">Vento</span>
-                        <span className="font-headline text-xl font-bold tabular-nums">
-                          {weather.windKmh ?? '--'} km/h
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-xs text-[#3F493F] dark:text-[#BECABC] block">Chuva</span>
-                        <span className="font-headline text-xl font-bold tabular-nums">
-                          {weather.rainMm ?? 0} mm
-                        </span>
-                      </div>
-                    </div>
-                  </article>
-
-                  {weather.days.length > 0 && (
-                    <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
-                      <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
-                        Previsão de 7 dias e risco fitossanitário
-                      </h3>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-                        {weather.days.map((d) => (
-                          <div
-                            key={d.dateLabel}
-                            className="p-3 rounded-2xl apple-glass-well flex flex-col items-center gap-1 text-center"
-                          >
-                            <span className="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">{d.dateLabel}</span>
-                            <span className="font-headline text-sm font-bold tabular-nums">
-                              {d.tempMax}° / {d.tempMin}°
-                            </span>
-                            <span className="font-mono text-xs text-[#3F493F] dark:text-[#BECABC] tabular-nums">
-                              {d.rainMm.toFixed(1).replace('.', ',')} mm
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                d.risk === 'Alto'
-                                  ? 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/45 dark:text-[#FFDAD6]'
-                                  : d.risk === 'Médio'
-                                    ? 'bg-[#FFECD6] text-[#4D2600] dark:bg-[#B25E00]/35 dark:text-[#FFECD6]'
-                                    : 'bg-[#D8F5DF] text-[#003916] dark:bg-[#1B7A3C]/35 dark:text-[#ABFFB7]'
-                              }`}
-                            >
-                              {d.risk}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </article>
-                  )}
-                </>
-              )}
-
-              <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
-                <div>
-                  <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
-                    Cálculo de risco em campo (Offline)
-                  </h3>
-                  <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                    Informe os valores medidos no local para calcular o risco fitossanitário sem depender de internet.
-                  </p>
-                </div>
-                <form onSubmit={handleManualClimateSubmit} className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-3">
-                  <label className="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
-                    <span>Temperatura (°C)</span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      placeholder="Ex.: 26"
-                      value={manualClimate.temp}
-                      onChange={(e) => setManualClimate((m) => ({...m, temp: e.target.value}))}
-                      className="w-full sm:w-28 px-3 py-2.5 min-h-[44px] rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
-                    <span>Humidade (%)</span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      placeholder="Ex.: 78"
-                      value={manualClimate.hum}
-                      onChange={(e) => setManualClimate((m) => ({...m, hum: e.target.value}))}
-                      className="w-full sm:w-28 px-3 py-2.5 min-h-[44px] rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
-                    <span>Chuva (mm)</span>
-                    <input
-                      type="number"
-                      step="0.5"
-                      inputMode="decimal"
-                      placeholder="Ex.: 0"
-                      value={manualClimate.rain}
-                      onChange={(e) => setManualClimate((m) => ({...m, rain: e.target.value}))}
-                      className="w-full sm:w-28 px-3 py-2.5 min-h-[44px] rounded-xl apple-glass-well border-0 font-mono text-sm text-[#181D18] dark:text-[#DFE4DB]"
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-sm font-semibold hover:opacity-95 transition"
-                  >
-                    <i className="bi bi-calculator text-base" aria-hidden="true"></i>
-                    <span>Calcular risco</span>
-                  </button>
-                </form>
-
-                {manualResult && (
-                  <div className="p-4 rounded-2xl apple-glass-well flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm text-[#181D18] dark:text-[#DFE4DB]">
-                      Leitura: {manualResult.temp}°C · {manualResult.hum}% humidade · {manualResult.rain} mm chuva
-                    </span>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        manualResult.risk === 'Alto'
-                          ? 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/45 dark:text-[#FFDAD6]'
-                          : manualResult.risk === 'Médio'
-                            ? 'bg-[#FFECD6] text-[#4D2600] dark:bg-[#B25E00]/35 dark:text-[#FFECD6]'
-                            : 'bg-[#D8F5DF] text-[#003916] dark:bg-[#1B7A3C]/35 dark:text-[#ABFFB7]'
-                      }`}
-                    >
-                      Risco {manualResult.risk}
-                    </span>
-                  </div>
-                )}
-              </article>
-            </section>
-          )}
-
-          {/* PAINEL 4: PARCELA & COORDENADAS GPS */}
-          {activeView === 'satelite' && (
-            <section className="flex flex-col gap-5">
-              <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
-                <header>
-                  <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
-                    Localização da parcela
-                  </h2>
-                  <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                    Use o GPS para registar onde estão as suas plantas — os diagnósticos ficam associados a este lugar.
-                  </p>
-                </header>
-
-                {/* Mapa OpenStreetMap — só aparece se a internet carregar mesmo o mapa;
-                    offline mostra um cartão limpo "Mapa indisponível" em vez de mapa partido */}
-                {mapaEstado === 'ok' && (
-                  <div className="rounded-2xl overflow-hidden border border-white/60 dark:border-white/10 h-72 sm:h-80 bg-[#F0F5EC] dark:bg-[#181D18]">
-                    <iframe
-                      title="Mapa da parcela"
-                      className="w-full h-full border-0"
-                      loading="lazy"
-                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.lon - 0.03}%2C${coords.lat - 0.03}%2C${coords.lon + 0.03}%2C${coords.lat + 0.03}&layer=mapnik&marker=${coords.lat}%2C${coords.lon}`}
-                    />
-                  </div>
-                )}
-                {mapaEstado === 'a-testar' && (
-                  <div className="p-6 min-h-36 rounded-2xl apple-glass-well flex flex-col items-center justify-center gap-2 text-center">
-                    <i className="bi bi-arrow-repeat animate-spin text-2xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
-                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">A verificar a ligação ao mapa…</p>
-                  </div>
-                )}
-                {mapaEstado === 'indisponivel' && (
-                  <div className="p-6 rounded-2xl apple-glass-well flex flex-col items-center gap-2 text-center">
-                    <i className="bi bi-wifi-off text-3xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
-                    <p className="font-headline text-base font-semibold text-[#181D18] dark:text-[#DFE4DB]">
-                      Mapa indisponível
-                    </p>
-                    <p className="text-sm text-[#3F493F] dark:text-[#BECABC] max-w-sm">
-                      Sem internet não é possível mostrar o mapa. As coordenadas e o GPS continuam a funcionar normalmente.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={testarLigacaoMapa}
-                      className="mt-1 inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-full apple-pill-btn text-sm font-semibold text-[#181D18] dark:text-[#DFE4DB] hover:opacity-90 transition"
-                    >
-                      <i className="bi bi-arrow-clockwise text-base text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
-                      <span>Tentar outra vez</span>
-                    </button>
-                  </div>
-                )}
-
-                {/* Coordenadas da parcela — o mapa abre no navegador do sistema (não parte quando offline) */}
-                <div className="rounded-2xl apple-glass-well p-5 sm:p-6 flex flex-col gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 shrink-0 rounded-2xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center">
-                      <i className="bi bi-geo-alt-fill text-2xl" aria-hidden="true"></i>
-                    </div>
-                    <div>
-                      <p className="font-headline text-lg font-bold text-[#181D18] dark:text-[#DFE4DB] tabular-nums">
-                        {coords.lat.toFixed(5)}, {coords.lon.toFixed(5)}
-                      </p>
-                      <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">{locName}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      onClick={handleGpsClick}
-                      disabled={aLocalizar}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-sm font-semibold hover:opacity-95 transition disabled:opacity-60"
-                    >
-                      <i className={`bi ${aLocalizar ? 'bi-arrow-repeat' : 'bi-crosshair'} text-base`} aria-hidden="true"></i>
-                      <span>{aLocalizar ? 'A localizar…' : 'Capturar GPS atual'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        window.open(
-                          `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lon}#map=15/${coords.lat}/${coords.lon}`,
-                          '_blank',
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-sm font-semibold hover:opacity-90 transition"
-                    >
-                      <i className="bi bi-map text-base text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
-                      <span>Abrir no mapa</span>
-                    </button>
-                  </div>
-                  <p className="text-xs text-[#3F493F] dark:text-[#BECABC] flex items-center gap-1.5">
-                    <i className="bi bi-info-circle" aria-hidden="true"></i>
-                    O GPS funciona offline e guarda a posição da sua parcela nos diagnósticos; o mapa precisa de internet.
-                  </p>
-                </div>
-              </article>
             </section>
           )}
 
