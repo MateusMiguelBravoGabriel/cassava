@@ -921,7 +921,7 @@ export function DashboardView({
                         Diagnóstico de {crop === 'mandioca' ? 'Mandioca' : 'Milho'}
                       </h1>
                       <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                        {saudacao()} Toque na câmara e fotografe uma folha — o modelo corre no telemóvel, sem internet.
+                        Toque na câmara e fotografe uma folha — a análise corre no telemóvel, sem internet.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -963,9 +963,9 @@ export function DashboardView({
 
                   {/* Área da Fotografia */}
                   {!leafImgSrc ? (
-                    <div className="rounded-2xl apple-glass-well p-6 sm:p-10 flex flex-col items-center justify-center text-center gap-4 min-h-64">
-                      <div className="w-14 h-14 rounded-2xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center">
-                        <i className="bi bi-camera-fill text-3xl" aria-hidden="true"></i>
+                    <div className="rounded-2xl apple-glass-well p-5 sm:p-8 flex flex-col items-center justify-center text-center gap-3 min-h-44">
+                      <div className="w-12 h-12 rounded-2xl bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91] flex items-center justify-center">
+                        <i className="bi bi-camera-fill text-2xl" aria-hidden="true"></i>
                       </div>
                       <div className="max-w-sm">
                         <p className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
@@ -1066,8 +1066,8 @@ export function DashboardView({
 
                       {diagnosis && topCls && !diagnosis.foraDeEscopo && (
                         <div className="flex flex-col gap-4 pt-1">
-                          {/* Resultado da análise — cartão herói verde (design 2.2) */}
-                          <div className="p-5 sm:p-6 rounded-2xl bg-[#14532d] dark:bg-[#0c3a1e] text-white flex flex-col gap-3 shadow-md shadow-[#14532d]/25">
+                          {/* Resultado da análise — cartão herói verde compacto (design 2.2) */}
+                          <div className="p-4 sm:p-5 rounded-2xl bg-[#14532d] dark:bg-[#0c3a1e] text-white flex flex-col gap-2.5 shadow-md shadow-[#14532d]/25">
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-[11px] font-semibold uppercase tracking-widest text-[#ABFFB7]/90">
                                 Resultado para {crop === 'mandioca' ? 'mandioca' : 'milho'}
@@ -1078,7 +1078,7 @@ export function DashboardView({
                               ></i>
                             </div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h2 className="font-headline text-2xl sm:text-3xl font-bold text-white">
+                              <h2 className="font-headline text-xl sm:text-2xl font-bold text-white">
                                 {topCls.nome}
                               </h2>
                               <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/15 text-[#D8F5DF]">
@@ -1098,13 +1098,6 @@ export function DashboardView({
                                   style={{width: `${Math.min(100, Math.max(4, topProb))}%`}}
                                 />
                               </div>
-                              <p className="text-xs text-[#D8F5DF] mt-2">
-                                {rotuloConfianca === 'Alta'
-                                  ? 'Os sinais da foto são claros.'
-                                  : rotuloConfianca === 'Média'
-                                    ? 'Compare com os sintomas abaixo e confirme no campo.'
-                                    : 'O modelo não tem certeza — tire outra foto com boa luz ou use a triagem guiada.'}
-                              </p>
                             </div>
                           </div>
 
@@ -1125,14 +1118,15 @@ export function DashboardView({
                             </div>
                           )}
 
-                          {/* Sintomas característicos */}
-                          <div className="p-4 rounded-2xl border border-[#e7ece5] dark:border-[#2a332a] flex flex-col gap-2">
-                            <div className="flex items-center gap-2">
+                          {/* Sintomas característicos — painel que abre ao toque (tela compacta) */}
+                          <details className="p-4 rounded-2xl border border-[#e7ece5] dark:border-[#2a332a] flex flex-col gap-2 group">
+                            <summary className="flex items-center gap-2 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
                               <i className="bi bi-clipboard2-pulse text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
                               <h3 className="font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">
                                 Sintomas característicos
                               </h3>
-                            </div>
+                              <i className="bi bi-chevron-down ml-auto text-[#6F7A6E] transition group-open:rotate-180" aria-hidden="true"></i>
+                            </summary>
                             <p className="text-sm text-[#3F493F] dark:text-[#BECABC] leading-relaxed">
                               {topCls.id === 'healthy'
                                 ? 'A folha analisada não mostra sinais das doenças monitorizadas nesta cultura. Continue a vigiar a plantação regularmente.'
@@ -1143,13 +1137,16 @@ export function DashboardView({
                                 Nome científico: {topCls.nome_cientifico}
                               </p>
                             )}
-                          </div>
+                          </details>
 
-                          {/* Possibilidades analisadas — barras relativas, sem percentagens clínicas */}
-                          <div className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2.5">
-                            <p className="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
-                              Possibilidades analisadas pelo modelo:
-                            </p>
+                          {/* Possibilidades analisadas — painel que abre ao toque (tela compacta) */}
+                          <details className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2.5 group">
+                            <summary className="flex items-center gap-2 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+                              <p className="text-xs font-semibold text-[#3F493F] dark:text-[#BECABC]">
+                                Possibilidades analisadas pelo modelo:
+                              </p>
+                              <i className="bi bi-chevron-down ml-auto text-[#6F7A6E] transition group-open:rotate-180" aria-hidden="true"></i>
+                            </summary>
                             {diagnosis.ranked.slice(0, 3).map((item, idx) => (
                               <div key={item.cls.id}>
                                 <div className="flex justify-between text-xs sm:text-sm text-[#181D18] dark:text-[#DFE4DB] mb-1">
@@ -1176,23 +1173,23 @@ export function DashboardView({
                                 </div>
                               </div>
                             ))}
-                          </div>
+                          </details>
 
-                          {/* Quando procurar assistência técnica */}
-                          <div className="p-4 rounded-2xl bg-[#D3E8FF]/70 dark:bg-[#003355]/40 border border-[#7FB3DC]/30 flex items-start gap-2.5">
-                            <i className="bi bi-person-badge text-lg text-[#003355] dark:text-[#D3E8FF] shrink-0 mt-0.5" aria-hidden="true"></i>
-                            <div className="text-xs sm:text-sm text-[#003355] dark:text-[#D3E8FF]">
-                              <p className="font-semibold">Quando procurar ajuda técnica</p>
-                              <p className="mt-0.5">
+                          {/* Quando procurar assistência técnica — painel que abre ao toque (tela compacta) */}
+                          <details className="p-4 rounded-2xl bg-[#D3E8FF]/70 dark:bg-[#003355]/40 border border-[#7FB3DC]/30 flex flex-col gap-2 group">
+                            <summary className="flex items-center gap-2.5 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+                              <i className="bi bi-person-badge text-lg text-[#003355] dark:text-[#D3E8FF] shrink-0" aria-hidden="true"></i>
+                              <p className="font-semibold text-xs sm:text-sm text-[#003355] dark:text-[#D3E8FF]">Quando procurar ajuda técnica</p>
+                              <i className="bi bi-chevron-down ml-auto text-[#003355]/70 dark:text-[#D3E8FF]/70 transition group-open:rotate-180" aria-hidden="true"></i>
+                            </summary>
+                            <div className="text-xs sm:text-sm text-[#003355] dark:text-[#D3E8FF] flex flex-col gap-1">
+                              <p>
                                 Se os sintomas avançarem, aparecerem em muitas plantas, ou se a dúvida continuar após
                                 tirar outra foto, contacte o extensionista mais próximo e leve fotos e folhas de exemplo.
                               </p>
+                              <p className="opacity-80">Ajuda automática no telemóvel — confirme sempre com um extensionista ou técnico agrícola.</p>
                             </div>
-                          </div>
-
-                          <p className="text-[11px] text-[#3F493F] dark:text-[#BECABC] leading-relaxed">
-                            Ajuda automática no telemóvel — confirme com um extensionista ou técnico agrícola.
-                          </p>
+                          </details>
 
                           <footer className="flex flex-col gap-2.5 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60">
                             <input
@@ -1878,15 +1875,15 @@ export function DashboardView({
           {/* PAINEL 2: CHAT AGRONÔMICO 100% OFFLINE (7 CULTURAS) */}
           {activeView === 'chat' && (
             <section className="flex flex-col gap-5">
-              {/* Conversa local */}
+              {/* Conversa local — altura fixa no ecrã, mensagens rodam dentro (padrão conversa, genérico em qualquer ecrã) */}
               <div>
-                <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
-                  <header className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
+                <article className="p-4 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3 chat-altura">
+                  <header className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
                     <div>
-                      <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
+                      <h2 className="font-headline text-lg sm:text-xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
                         Conhecimento agronómico
                       </h2>
-                      <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
+                      <p className="text-xs text-[#3F493F] dark:text-[#BECABC]">
                         Pergunte sobre mandioca e milho — funciona sem internet.
                       </p>
                     </div>
@@ -1935,7 +1932,7 @@ export function DashboardView({
                   {/* Lista rolável de perguntas do utilizador e respostas do RAG local */}
                   {saberTab === 'perguntar' && (
                   <>
-                  <div className="flex flex-col gap-3 max-h-[55vh] sm:max-h-[26rem] overflow-y-auto pr-1">
+                  <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
                     {chatMessages.map((msg) =>
                       msg.role === 'user' ? (
                         <div
@@ -2052,7 +2049,7 @@ export function DashboardView({
 
                   {/* Fichas de doenças (design 2.2) */}
                   {saberTab === 'doencas' && (
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
                       {(
                         (
                           [
@@ -2097,7 +2094,7 @@ export function DashboardView({
 
                   {/* Fichas de prevenção (design 2.2) */}
                   {saberTab === 'prevencao' && (
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
                       {fichasPrevencao.map((item) => (
                         <div key={item.id} className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
                           <div className="flex items-center gap-2 flex-wrap">

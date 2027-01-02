@@ -238,6 +238,23 @@
   flex-shrink: 0;
 }
 
+/* Tela do bot (Saber): ocupa o espaço entre o topo e a barra inferior e roda
+   por dentro — padrão de conversa, genérico em qualquer ecrã.
+   dvh = altura real visível (correta com teclado/bara do Android); vh = fallback. */
+.chat-altura {
+  height: calc(100vh - 12rem);
+  height: calc(100dvh - 12rem);
+  min-height: 24rem;
+}
+
+@media (min-width: 768px) {
+  .chat-altura {
+    height: calc(100vh - 9rem);
+    height: calc(100dvh - 9rem);
+    min-height: 28rem;
+  }
+}
+
 /* Sensação nativa dentro da WebView (APK): sem realce laranja de toque e
    sem seleção de texto em botões/navegação — só o conteúdo é selecionável */
 * {
