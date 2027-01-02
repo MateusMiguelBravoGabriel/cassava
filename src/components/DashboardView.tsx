@@ -1698,7 +1698,7 @@ export function DashboardView({
                   <header className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
                     <div>
                       <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
-                        Ajuda agronómica
+                        Conhecimento agronómico
                       </h2>
                       <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
                         Pergunte sobre mandioca, milho e outras culturas — funciona sem internet.
