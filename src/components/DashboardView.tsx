@@ -1874,7 +1874,7 @@ export function DashboardView({
 
           {/* PAINEL 2: CHAT AGRONÔMICO 100% OFFLINE (7 CULTURAS) */}
           {activeView === 'chat' && (
-            <section className="flex flex-col gap-5">
+            <section className="flex flex-col gap-5 w-full max-w-2xl mx-auto">
               {/* Conversa local — altura fixa no ecrã, mensagens rodam dentro (padrão conversa, genérico em qualquer ecrã) */}
               <div>
                 <article className="p-4 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3 chat-altura">
