@@ -955,41 +955,44 @@ export function DashboardView({
 
                       {diagnosis && topCls && !diagnosis.foraDeEscopo && (
                         <div className="flex flex-col gap-4 pt-1">
-                          {/* Resultado da análise */}
-                          <div className="p-4 sm:p-5 rounded-2xl apple-glass-well flex items-start gap-3">
-                            <div
-                              className={`w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center ${
-                                topCls.id === 'healthy'
-                                  ? 'bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91]'
-                                  : 'bg-[#FFECD6] dark:bg-[#B25E00]/25 text-[#4D2600] dark:text-[#FFECD6]'
-                              }`}
-                            >
+                          {/* Resultado da análise — cartão herói verde (design 2.2) */}
+                          <div className="p-5 sm:p-6 rounded-2xl bg-[#14532d] dark:bg-[#0c3a1e] text-white flex flex-col gap-3 shadow-md shadow-[#14532d]/25">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-[11px] font-semibold uppercase tracking-widest text-[#ABFFB7]/90">
+                                Resultado para {crop === 'mandioca' ? 'mandioca' : 'milho'}
+                              </p>
                               <i
-                                className={`bi ${topCls.id === 'healthy' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} text-xl`}
+                                className={`bi ${topCls.id === 'healthy' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} text-xl text-[#80DA91]`}
                                 aria-hidden="true"
                               ></i>
                             </div>
-                            <div className="min-w-0">
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#3F493F] dark:text-[#BECABC]">
-                                Resultado para {crop === 'mandioca' ? 'mandioca' : 'milho'}
-                              </p>
-                              <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                                <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
-                                  {topCls.nome}
-                                </h2>
-                                <span
-                                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getTypeBadgeClass(topCls.tipo)}`}
-                                >
-                                  {topCls.tipo}
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h2 className="font-headline text-2xl sm:text-3xl font-bold text-white">
+                                {topCls.nome}
+                              </h2>
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/15 text-[#D8F5DF]">
+                                {topCls.tipo}
+                              </span>
+                            </div>
+                            <div>
+                              <div className="flex items-center justify-between text-xs font-semibold text-[#D8F5DF]">
+                                <span>Confiança: {rotuloConfianca.toLowerCase()}</span>
+                                <span className="text-[#ABFFB7]/80">
+                                  {rotuloConfianca === 'Alta' ? 'sinais claros' : rotuloConfianca === 'Média' ? 'confirme no campo' : 'tire outra foto'}
                                 </span>
                               </div>
-                              <p className="mt-1.5 text-xs sm:text-sm text-[#3F493F] dark:text-[#BECABC]">
-                                Confiança da análise: <strong>{rotuloConfianca.toLowerCase()}</strong>
+                              <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden mt-1.5">
+                                <div
+                                  className="h-full rounded-full bg-[#80DA91] transition-all"
+                                  style={{width: `${Math.min(100, Math.max(4, topProb))}%`}}
+                                />
+                              </div>
+                              <p className="text-xs text-[#D8F5DF] mt-2">
                                 {rotuloConfianca === 'Alta'
-                                  ? ' — os sinais da foto são claros.'
+                                  ? 'Os sinais da foto são claros.'
                                   : rotuloConfianca === 'Média'
-                                    ? ' — compare com os sintomas abaixo e confirme no campo.'
-                                    : ' — o modelo não tem certeza; tire outra foto com boa luz ou use a triagem guiada.'}
+                                    ? 'Compare com os sintomas abaixo e confirme no campo.'
+                                    : 'O modelo não tem certeza — tire outra foto com boa luz ou use a triagem guiada.'}
                               </p>
                             </div>
                           </div>
