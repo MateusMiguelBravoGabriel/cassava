@@ -858,10 +858,10 @@ export function DashboardView({
   };
 
   return (
-    <div className="min-h-screen relative text-[#181D18] dark:text-[#DFE4DB] pb-[120px] md:pb-8 transition-colors">
+    <div className="min-h-screen relative overflow-x-clip text-[#181D18] dark:text-[#DFE4DB] pb-[120px] md:pb-8 transition-colors">
       <div className="max-w-[430px] md:max-w-5xl mx-auto px-4 pt-3 flex flex-col gap-4">
-        {/* Cabeçalho nativo sólido em 2 linhas (Fase 4) */}
-        <header className="header-nativo md:sticky md:top-3 z-30 flex flex-col gap-2.5">
+        {/* Cabeçalho nativo sólido em 2 linhas (Fase 4); no telemóvel vai de borda a borda */}
+        <header className="header-nativo -mx-4 -mt-3 px-4 pt-3 md:mx-0 md:mt-0 md:px-0 md:rounded-2xl md:sticky md:top-3 z-30 flex flex-col gap-2.5">
           {/* Linha 1: logótipo + título + tema */}
           <div className="flex items-center justify-between gap-2">
             <button
@@ -1600,13 +1600,13 @@ export function DashboardView({
                                   vibrar();
                                   setHistoryFilter(fid);
                                 }}
-                                className={`flex-1 min-h-[44px] px-1.5 rounded-full text-xs font-semibold transition inline-flex items-center justify-center gap-1 whitespace-nowrap ${
+                                className={`flex-1 min-h-[44px] px-1 rounded-full text-[11px] font-semibold transition inline-flex items-center justify-center gap-1 whitespace-nowrap ${
                                   active
                                     ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
                                     : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
                                 }`}
                               >
-                                <i className={`bi ${icone} text-[13px] ${active ? '' : 'opacity-70'}`} aria-hidden="true"></i>
+                                <i className={`bi ${icone} hidden min-[380px]:inline text-[13px] ${active ? '' : 'opacity-70'}`} aria-hidden="true"></i>
                                 <span>{label}</span>
                               </button>
                             );
@@ -2218,22 +2218,22 @@ export function DashboardView({
                         </p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-5">
+                    <div className="grid grid-cols-3 gap-2 sm:gap-5">
                       <div>
                         <span className="text-xs text-[#3F493F] dark:text-[#BECABC] block">Humidade</span>
-                        <span className="font-headline text-xl font-bold tabular-nums">
+                        <span className="font-headline text-lg sm:text-xl font-bold tabular-nums">
                           {weather.humidityPct ?? '--'}%
                         </span>
                       </div>
                       <div>
                         <span className="text-xs text-[#3F493F] dark:text-[#BECABC] block">Vento</span>
-                        <span className="font-headline text-xl font-bold tabular-nums">
+                        <span className="font-headline text-lg sm:text-xl font-bold tabular-nums">
                           {weather.windKmh ?? '--'} km/h
                         </span>
                       </div>
                       <div>
                         <span className="text-xs text-[#3F493F] dark:text-[#BECABC] block">Chuva</span>
-                        <span className="font-headline text-xl font-bold tabular-nums">
+                        <span className="font-headline text-lg sm:text-xl font-bold tabular-nums">
                           {weather.rainMm ?? 0} mm
                         </span>
                       </div>
