@@ -1931,34 +1931,33 @@ export function DashboardView({
 
           {/* PAINEL 2: CHAT AGRONÔMICO 100% OFFLINE (7 CULTURAS) */}
           {activeView === 'chat' && (
-            <section className="flex flex-col gap-5 w-full max-w-2xl mx-auto">
-              {/* Conversa local — altura fixa no ecrã, mensagens rodam dentro (padrão conversa, genérico em qualquer ecrã) */}
-              <div>
-                <article className="p-4 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3 chat-altura">
-                  <header className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
-                    <div>
-                      <h2 className="font-headline text-lg sm:text-xl font-bold text-[#181D18] dark:text-[#DFE4DB]">
-                        Conhecimento agronómico
-                      </h2>
-                      <p className="text-xs text-[#3F493F] dark:text-[#BECABC]">
-                        Pergunte sobre mandioca e milho — funciona sem internet.
-                      </p>
-                    </div>
-                    <span
-                      title={isOnline ? 'Com ligação à internet — o conhecimento funciona mesmo assim, offline' : 'Sem internet — o conhecimento continua a funcionar, está guardado no telemóvel'}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                        isOnline
-                          ? 'bg-[#D8F5DF] dark:bg-[#1B7A3C]/35 text-[#00602A] dark:text-[#80DA91]'
-                          : 'bg-[#FFECD6] dark:bg-[#B25E00]/25 text-[#B25E00] dark:text-[#FFECD6]'
-                      }`}
-                    >
-                      <i className={`bi ${isOnline ? 'bi-wifi' : 'bi-cloud-slash-fill'} text-xs`} aria-hidden="true"></i>
-                      {isOnline ? 'Com internet' : 'Offline'}
-                    </span>
-                  </header>
+            <section className="flex flex-col w-full max-w-2xl mx-auto">
+              {/* Conversa local com aspeto de aplicação de mensagens GENÉRICA:
+                  cabeçalho verde com avatar + estado, mensagens sobre fundo
+                  claro (papel de parede da conversa) e campo de escrita fixo
+                  em baixo. Sem cartões dentro de cartões. */}
+              <div className="flex flex-col rounded-2xl overflow-hidden border border-[#BECABC]/40 dark:border-[#3F493F]/70 chat-altura">
+                {/* Cabeçalho da conversa (barra verde, como nas apps de chat) */}
+                <header className="flex items-center gap-2.5 px-3 py-2.5 bg-[#00602A] dark:bg-[#123E20] text-white shrink-0">
+                  <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-hidden="true">
+                    <i className="bi bi-robot text-lg"></i>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-headline text-sm sm:text-base font-bold truncate">
+                      Assistente AgroDoença
+                    </h2>
+                    <p className="text-[11px] text-white/80 truncate flex items-center gap-1">
+                      <i className={`bi ${isOnline ? 'bi-wifi' : 'bi-cloud-slash-fill'} text-[10px]`} aria-hidden="true"></i>
+                      {isOnline
+                        ? 'Com internet — responde sempre'
+                        : 'Offline — respostas guardadas no telemóvel'}
+                    </p>
+                  </div>
+                </header>
 
-                  {/* Separadores (design 2.2) */}
-                  <div role="tablist" aria-label="Secções do conhecimento" className="flex items-center gap-1 p-1 rounded-full apple-glass-well self-start">
+                  {/* Separadores — tira fina por baixo do cabeçalho, largura total
+                      (perguntar / doenças / prevenção) */}
+                  <div role="tablist" aria-label="Secções do conhecimento" className="flex items-center gap-1 px-2 py-1.5 shrink-0 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60 bg-white/50 dark:bg-white/5">
                     {(
                       [
                         ['perguntar', 'Perguntar'],
@@ -1992,7 +1991,8 @@ export function DashboardView({
                   {/* Lista rolável de perguntas do utilizador e respostas do RAG local */}
                   {saberTab === 'perguntar' && (
                   <>
-                  <div ref={listaMensagensRef} role="log" aria-live="polite" aria-label="Conversa com o assistente" className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
+                  {/* Lista de mensagens sobre fundo claro (papel de parede da conversa) */}
+                  <div ref={listaMensagensRef} role="log" aria-live="polite" aria-label="Conversa com o assistente" className="flex flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto px-3 py-3 bg-[#EEF6F0] dark:bg-black/25">
                     {chatMessages.map((msg) =>
                       msg.role === 'user' ? (
                         <div
@@ -2004,7 +2004,7 @@ export function DashboardView({
                       ) : (
                         <div
                           key={msg.id}
-                          className="self-start max-w-[92%] p-3.5 rounded-2xl apple-glass-well border border-white/50 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB] flex flex-col gap-2 min-w-0 break-words"
+                          className="self-start max-w-[92%] p-3.5 rounded-2xl bg-white/90 dark:bg-[#1E2620] shadow-sm border border-[#BECABC]/30 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB] flex flex-col gap-2 min-w-0 break-words"
                         >
                           {msg.title && (
                             <div className="flex items-center gap-2 flex-wrap">
@@ -2071,7 +2071,7 @@ export function DashboardView({
                   </div>
 
                   {/* Sugestões rápidas dentro da conversa (design 2.2) */}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 px-3 pb-1">
                     {QUICK_CHAT_QUERIES.map((item) => (
                       <button
                         key={item.label}
@@ -2091,7 +2091,7 @@ export function DashboardView({
                   <form
                     ref={formChatRef}
                     onSubmit={handleChatSubmit}
-                    className="flex items-center gap-2 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60"
+                    className="flex items-center gap-2 px-2 py-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60 shrink-0 bg-white/50 dark:bg-white/5"
                   >
                     <input
                       type="text"
@@ -2123,7 +2123,7 @@ export function DashboardView({
 
                   {/* Fichas de doenças (design 2.2) */}
                   {saberTab === 'doencas' && (
-                    <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
+                    <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto px-3 py-3 bg-[#EEF6F0] dark:bg-black/25">
                       {(
                         (
                           [
@@ -2168,7 +2168,7 @@ export function DashboardView({
 
                   {/* Fichas de prevenção (design 2.2) */}
                   {saberTab === 'prevencao' && (
-                    <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
+                    <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto px-3 py-3 bg-[#EEF6F0] dark:bg-black/25">
                       {fichasPrevencao.map((item) => (
                         <div key={item.id} className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -2198,8 +2198,7 @@ export function DashboardView({
                       ))}
                     </div>
                   )}
-                </article>
-              </div>
+                </div>
 
             </section>
           )}
