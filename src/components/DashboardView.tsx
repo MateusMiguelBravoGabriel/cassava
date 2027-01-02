@@ -1934,7 +1934,7 @@ export function DashboardView({
                   {/* Lista rolável de perguntas do utilizador e respostas do RAG local */}
                   {saberTab === 'perguntar' && (
                   <>
-                  <div ref={listaMensagensRef} className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
+                  <div ref={listaMensagensRef} role="log" aria-live="polite" aria-label="Conversa com o assistente" className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
                     {chatMessages.map((msg) =>
                       msg.role === 'user' ? (
                         <div
