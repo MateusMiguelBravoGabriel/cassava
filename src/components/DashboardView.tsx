@@ -318,13 +318,15 @@ export function DashboardView({
   }, [vozAtiva]);
 
   const imgRef = useRef<HTMLImageElement | null>(null);
-  const chatBottomRef = useRef<HTMLDivElement | null>(null);
+  const listaMensagensRef = useRef<HTMLDivElement | null>(null);
   const inputBackupRef = useRef<HTMLInputElement | null>(null);
   const leafUrlRef = useRef<string | null>(null); // URL de blob da foto atual (libertado ao trocar/limpar)
 
   // Mantém a rolagem do chat sempre na mensagem mais recente
   useEffect(() => {
-    chatBottomRef.current?.scrollIntoView({behavior: 'smooth'});
+    // Rolagem da conversa por dentro do cartão (o conteúdo roda no contêiner,
+    // não na página) — vai sempre para a mensagem mais recente
+    listaMensagensRef.current?.scrollTo({top: listaMensagensRef.current.scrollHeight, behavior: 'smooth'});
   }, [chatMessages]);
 
   // Testa se a internet consegue mesmo carregar o mapa (1 peça do OpenStreetMap,
@@ -1932,19 +1934,19 @@ export function DashboardView({
                   {/* Lista rolável de perguntas do utilizador e respostas do RAG local */}
                   {saberTab === 'perguntar' && (
                   <>
-                  <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
+                  <div ref={listaMensagensRef} className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
                     {chatMessages.map((msg) =>
                       msg.role === 'user' ? (
                         <div
                           key={msg.id}
-                          className="self-end max-w-[85%] p-3.5 rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm"
+                          className="self-end max-w-[85%] p-3.5 rounded-2xl bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm min-w-0"
                         >
-                          <p className="text-sm text-white">{msg.body}</p>
+                          <p className="text-sm text-white break-words [overflow-wrap:anywhere]">{msg.body}</p>
                         </div>
                       ) : (
                         <div
                           key={msg.id}
-                          className="self-start max-w-[92%] p-3.5 rounded-2xl apple-glass-well border border-white/50 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB] flex flex-col gap-2"
+                          className="self-start max-w-[92%] p-3.5 rounded-2xl apple-glass-well border border-white/50 dark:border-white/10 text-[#181D18] dark:text-[#DFE4DB] flex flex-col gap-2 min-w-0 break-words"
                         >
                           {msg.title && (
                             <div className="flex items-center gap-2 flex-wrap">
@@ -2008,7 +2010,6 @@ export function DashboardView({
                         </div>
                       ),
                     )}
-                    <div ref={chatBottomRef} />
                   </div>
 
                   {/* Sugestões rápidas dentro da conversa (design 2.2) */}
