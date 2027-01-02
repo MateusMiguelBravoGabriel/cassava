@@ -11,7 +11,13 @@ import {TextToSpeech} from '@capacitor-community/text-to-speech';
 
 const IDIOMA = 'pt-PT';
 // Velocidade um pouco abaixo do normal — mais fácil de seguir no campo
-const VELOCIDADE = 0.9;
+// (mutável: as Definições "Voz e Áudio" (Fase F) permitem escolher normal/lenta)
+let VELOCIDADE = 0.9;
+
+/** Define a velocidade da leitura (1.0 = normal, valores menores = mais lenta). */
+export function definirVelocidadeFala(v: number): void {
+  VELOCIDADE = Math.min(1.5, Math.max(0.4, v));
+}
 
 /** Indica se há sintetizador de voz disponível (nativo ou navegador). */
 export function temSuporteVoz(): boolean {

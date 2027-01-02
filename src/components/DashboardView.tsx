@@ -27,7 +27,7 @@ import {ScreeningQuiz} from './ScreeningQuiz';
 import {SyncCard} from './SyncCard';
 const EpidemiologyView = lazy(() => import('./EpidemiologyView').then((m) => ({default: m.EpidemiologyView})));
 import {consultarChatRag, guiasComplementares} from '../utils/ragEngine';
-import {falar, falarRecomendacoes, pararFala, temSuporteVoz} from '../utils/tts';
+import {definirVelocidadeFala, falar, falarRecomendacoes, pararFala, temSuporteVoz} from '../utils/tts';
 import {obterLocalizacao, ErroGps} from '../utils/gps';
 import {marcarSincronizados, syncPending} from '../utils/syncService';
 import {
@@ -260,6 +260,45 @@ export function DashboardView({
       /* armazenamento indisponível — segue com o valor atual */
     }
   }, [textoGrande]);
+
+  // Voz e Áudio (Fase F) — leitura por voz ativada/desativada, persistida
+  const [vozAtiva, setVozAtiva] = useState(() => {
+    try {
+      return window.localStorage.getItem('agrodoenca_voz') !== '0'; // ativa por omissão
+    } catch {
+      return true;
+    }
+  });
+  // Velocidade da fala: 0.65 (lenta) | 0.9 (normal) — persistida
+  const [velocidadeVoz, setVelocidadeVoz] = useState<'lenta' | 'normal'>(() => {
+    try {
+      return window.localStorage.getItem('agrodoenca_velocidade_voz') === 'lenta' ? 'lenta' : 'normal';
+    } catch {
+      return 'normal';
+    }
+  });
+
+  useEffect(() => {
+    definirVelocidadeFala(velocidadeVoz === 'lenta' ? 0.65 : 0.9);
+    try {
+      window.localStorage.setItem('agrodoenca_velocidade_voz', velocidadeVoz);
+    } catch {
+      /* armazenamento indisponível */
+    }
+  }, [velocidadeVoz]);
+
+  useEffect(() => {
+    if (!vozAtiva) {
+      // desligar a voz interrompe qualquer leitura em curso
+      pararFala();
+      setMensagemFalada(null);
+    }
+    try {
+      window.localStorage.setItem('agrodoenca_voz', vozAtiva ? '1' : '0');
+    } catch {
+      /* armazenamento indisponível */
+    }
+  }, [vozAtiva]);
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
@@ -1174,7 +1213,7 @@ export function DashboardView({
                               className="w-full px-4 py-2 rounded-full apple-glass-well border-0 text-xs sm:text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
                             />
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              {temSuporteVoz() && (
+                              {temSuporteVoz() && vozAtiva && (
                                 <button
                                   type="button"
                                   onClick={() => falarRecomendacoes(topCls.nome, topCls.tipo, topCls.recomendacoes)}
@@ -1716,6 +1755,63 @@ export function DashboardView({
                       {textoGrande ? 'Ativado' : 'Desativado'}
                     </span>
                   </button>
+
+                  {/* Voz e Áudio (design 2.2 / Fase F) — leitura por voz e velocidade */}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={vozAtiva}
+                    onClick={() => setVozAtiva((v) => !v)}
+                    className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#F0F5EC] dark:hover:bg-[#1c231c] transition"
+                  >
+                    <i className="bi bi-volume-up-fill text-xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                    <span className="min-w-0">
+                      <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">Leitura por voz</span>
+                      <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">
+                        {vozAtiva ? 'Botões 🔊 ativos nos resultados e no Conhecimento' : 'Sem leitura por voz na aplicação'}
+                      </span>
+                    </span>
+                    <span
+                      className={`ml-auto px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                        vozAtiva
+                          ? 'bg-[#D8F5DF] text-[#003916] dark:bg-[#1B7A3C]/35 dark:text-[#ABFFB7]'
+                          : 'apple-glass-well text-[#3F493F] dark:text-[#BECABC]'
+                      }`}
+                    >
+                      {vozAtiva ? 'Ativado' : 'Desativado'}
+                    </span>
+                  </button>
+                  {vozAtiva && (
+                    <div className="w-full flex items-center gap-4 px-5 py-4">
+                      <i className="bi bi-speedometer text-xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                      <span className="min-w-0">
+                        <span className="block font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">Velocidade da voz</span>
+                        <span className="block text-xs text-[#3F493F] dark:text-[#BECABC]">Lenta é mais fácil de seguir no campo</span>
+                      </span>
+                      <span role="group" aria-label="Velocidade da voz" className="ml-auto flex gap-1 p-1 rounded-full apple-glass-well shrink-0">
+                        {(
+                          [
+                            ['normal', 'Normal'],
+                            ['lenta', 'Lenta'],
+                          ] as const
+                        ).map(([id, label]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            aria-pressed={velocidadeVoz === id}
+                            onClick={() => setVelocidadeVoz(id)}
+                            className={`px-3 py-1.5 min-h-[40px] rounded-full text-xs font-semibold transition ${
+                              velocidadeVoz === id
+                                ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
+                                : 'text-[#3F493F] dark:text-[#BECABC]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </span>
+                    </div>
+                  )}
                   <div className="w-full flex items-center gap-4 px-5 py-4">
                     <i className="bi bi-translate text-xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
                     <span className="min-w-0">
@@ -1903,7 +1999,7 @@ export function DashboardView({
                               ) : (
                                 <span />
                               )}
-                              {temSuporteVoz() && (msg.body || msg.bullets || msg.dica) && (
+                              {temSuporteVoz() && vozAtiva && (msg.body || msg.bullets || msg.dica) && (
                                 <button
                                   type="button"
                                   onClick={() => ouvirMensagem(msg)}
