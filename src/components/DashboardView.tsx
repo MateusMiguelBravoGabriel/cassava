@@ -1,8 +1,9 @@
 import {ChangeEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { vibrar } from '../utils/touch';
-import type {CropId, DiagnosticResult, HistoryRecord} from '../types/agro';
-import {searchOfflineAgronomy} from '../utils/offlineChat';
+import type {ClassesCampoConfig, CropId, DiagnosticResult, HistoryRecord} from '../types/agro';
+import classesCampoData from '../../www/classes_campo.json';
+import {getAgroBase, searchOfflineAgronomy} from '../utils/offlineChat';
 // FASE 9 (desempenho): o motor de visão (onnxruntime-web, o módulo mais pesado
 // do app) passa a ser carregado A PEDIDO — só quando o agricultor fotografa
 // uma folha ou carrega um modelo. A app abre mais depressa no telemóvel.
@@ -40,6 +41,9 @@ import type {TriagemResultado} from '../utils/screeningEngine';
 
 // Abas principais de navegação do painel operacional
 type TabView = 'inicio' | 'diagnostico' | 'triagem' | 'chat' | 'clima' | 'satelite' | 'epidemiologia' | 'historico' | 'definicoes';
+// Configuração das classes por cultura (fichas de doenças do separador "Doenças")
+const classesConfig = classesCampoData as unknown as ClassesCampoConfig;
+
 // Filtros disponíveis no histórico local de diagnósticos
 type HistoryFilter = 'todos' | 'mandioca' | 'milho' | 'alertas';
 
@@ -135,6 +139,18 @@ export function DashboardView({
   // Secção ativa e cultura selecionada (Mandioca ou Milho)
   const [activeView, setActiveView] = useState<TabView>('inicio');
   // Itens de navegação: o Painel Epidemiológico é aberto a todos (app offline-first, sem login)
+  // Fichas de prevenção da base local (separador "Prevenção" do design 2.2)
+  const fichasPrevencao = useMemo(
+    () =>
+      getAgroBase().filter((item) => {
+        const alvo = `${item.titulo} ${item.palavras_chave.join(' ')}`.toLowerCase();
+        return ['preven', 'vetor', 'maniva', 'semente', 'nutri', 'rota', 'saneamento', 'controle', 'controlo'].some((k) =>
+          alvo.includes(k),
+        );
+      }),
+    [],
+  );
+
   const navItems: Array<[TabView, string, string]> = [
     ['inicio', 'bi bi-house-door-fill', 'Início'],
     ['diagnostico', 'bi bi-camera-fill', 'Diagnóstico'],
@@ -143,6 +159,8 @@ export function DashboardView({
     ['definicoes', 'bi bi-gear-fill', 'Definições'],
   ];
   const [crop, setCrop] = useState<CropId>('mandioca');
+  // Separador da vista Conhecimento (design 2.2): perguntar ao bot · doenças · prevenção
+  const [saberTab, setSaberTab] = useState<'perguntar' | 'doencas' | 'prevencao'>('perguntar');
 
   // Localização real (GPS, pesquisa ou seleção predefinida)
   const [locSearch, setLocSearch] = useState('');
@@ -1715,7 +1733,38 @@ export function DashboardView({
                     </div>
                   </header>
 
+                  {/* Separadores (design 2.2) */}
+                  <div role="tablist" aria-label="Secções do conhecimento" className="flex items-center gap-1 p-1 rounded-full apple-glass-well self-start">
+                    {(
+                      [
+                        ['perguntar', 'Perguntar'],
+                        ['doencas', 'Doenças'],
+                        ['prevencao', 'Prevenção'],
+                      ] as const
+                    ).map(([id, label]) => {
+                      const ativo = saberTab === id;
+                      return (
+                        <button
+                          key={id}
+                          role="tab"
+                          type="button"
+                          aria-selected={ativo}
+                          onClick={() => setSaberTab(id)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${
+                            ativo
+                              ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
+                              : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   {/* Lista rolável de perguntas do utilizador e respostas do RAG local */}
+                  {saberTab === 'perguntar' && (
+                  <>
                   <div className="flex flex-col gap-3 max-h-[55vh] sm:max-h-[26rem] overflow-y-auto pr-1">
                     {chatMessages.map((msg) => (
                       <div
@@ -1758,6 +1807,86 @@ export function DashboardView({
                       <span className="hidden sm:inline">Consultar</span>
                     </button>
                   </form>
+                  </>
+                  )}
+
+                  {/* Fichas de doenças (design 2.2) */}
+                  {saberTab === 'doencas' && (
+                    <div className="flex flex-col gap-3">
+                      {(
+                        (
+                          [
+                            ['mandioca', 'Mandioca'],
+                            ['milho', 'Milho'],
+                          ] as const
+                        ).flatMap(([cultura, labelCultura]) =>
+                          classesConfig.culturas[cultura].classes
+                            .filter((c) => c.id !== 'healthy')
+                            .map((c) => ({...c, cultura, labelCultura})),
+                        )
+                      ).map((c) => (
+                        <div key={`${c.cultura}-${c.id}`} className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">{c.nome}</h3>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold apple-pill-btn text-[#3F493F] dark:text-[#BECABC]">
+                              {c.labelCultura}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold apple-pill-btn text-[#3F493F] dark:text-[#BECABC]">
+                              {c.tipo}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FFECD6] text-[#4D2600] dark:bg-[#B25E00]/30 dark:text-[#FFECD6]">
+                              Severidade {c.severidade}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#3F493F] dark:text-[#BECABC] line-clamp-2">{c.descricao}</p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSaberTab('perguntar');
+                              runOfflineChatQuery(c.chat_query);
+                            }}
+                            className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white text-xs font-semibold hover:opacity-95 transition"
+                          >
+                            <i className="bi bi-chat-dots-fill text-xs" aria-hidden="true"></i>
+                            <span>Ver tratamento</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Fichas de prevenção (design 2.2) */}
+                  {saberTab === 'prevencao' && (
+                    <div className="flex flex-col gap-3">
+                      {fichasPrevencao.map((item) => (
+                        <div key={item.id} className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">{item.titulo}</h3>
+                            {item.culturas.map((cult) => (
+                              <span
+                                key={cult}
+                                className="px-2 py-0.5 rounded-full text-[10px] font-semibold apple-pill-btn text-[#3F493F] dark:text-[#BECABC] capitalize"
+                              >
+                                {cult}
+                              </span>
+                            ))}
+                          </div>
+                          <p className="text-xs text-[#3F493F] dark:text-[#BECABC] line-clamp-3">{item.resposta}</p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSaberTab('perguntar');
+                              runOfflineChatQuery(item.titulo);
+                            }}
+                            className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full apple-pill-btn text-[#181D18] dark:text-[#DFE4DB] text-xs font-semibold hover:opacity-90 transition"
+                          >
+                            <i className="bi bi-chat-dots-fill text-xs text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
+                            <span>Perguntar ao bot</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </article>
               </div>
 
