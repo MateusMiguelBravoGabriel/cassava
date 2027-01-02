@@ -86,18 +86,13 @@ interface DashboardViewProps {
 }
 
 // Atalhos rápidos para consultas frequentes no Chat Agronômico Offline
+// Sugestões rápidas dentro da conversa (design 2.2) — só as culturas-alvo
 const QUICK_CHAT_QUERIES = [
   {label: 'Mosaico na mandioca', query: 'mosaico mandioca folha amarela'},
   {label: 'Bacteriose (CBB)', query: 'bacteriose mandioca ponteiro murcho'},
-  {label: 'Mancha cinzenta milho', query: 'mancha cinzenta milho cercosporiose'},
+  {label: 'Mancha cinzenta no milho', query: 'mancha cinzenta milho cercosporiose'},
   {label: 'Lagarta-do-cartucho', query: 'lagarta do cartucho milho'},
-  {label: 'Falta de Nitrogênio', query: 'deficiencia nitrogenio folha v milho'},
-  {label: 'Requeima no tomate', query: 'requeima tomate mancha escura'},
-  {label: 'Ferrugem do café', query: 'ferrugem cafe po alaranjado'},
-  {label: 'Sigatoka na banana', query: 'sigatoka banana folha seca'},
-  {label: 'Enfezamento (milho)', query: 'enfezamento cigarrinha folha vermelha milho'},
-  {label: 'Controle biológico (MIP)', query: 'controle biologico trichoderma beauveria bt'},
-  {label: 'Calagem e solo', query: 'calagem calcario solo acido ph'},
+  {label: 'Prevenção do mosaico', query: 'cmd prevenção manivas sadias variedades resistentes'},
 ];
 
 // Localidades agrícolas predefinidas para consulta rápida de clima e parcela
@@ -742,7 +737,7 @@ export function DashboardView({
               id: `b-${Date.now()}`,
               role: 'bot' as const,
               title: 'Nenhum sintoma exato encontrado',
-              body: 'Tente incluir a cultura (mandioca, milho, tomate, batata, café, feijão ou banana) e o sintoma observado (ex.: folha amarela, manchas escuras, murcha ou lagarta).',
+              body: 'Tente mencionar a cultura (mandioca ou milho) e o sintoma observado (ex.: folha amarela, manchas escuras, murcha ou lagarta).',
             },
           ];
 
@@ -1885,9 +1880,9 @@ export function DashboardView({
 
           {/* PAINEL 2: CHAT AGRONÔMICO 100% OFFLINE (7 CULTURAS) */}
           {activeView === 'chat' && (
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Coluna principal de conversa local */}
-              <div className="lg:col-span-8">
+            <section className="flex flex-col gap-5">
+              {/* Conversa local */}
+              <div>
                 <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-4">
                   <header className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60">
                     <div>
@@ -1895,7 +1890,7 @@ export function DashboardView({
                         Conhecimento agronómico
                       </h2>
                       <p className="text-sm text-[#3F493F] dark:text-[#BECABC]">
-                        Pergunte sobre mandioca, milho e outras culturas — funciona sem internet.
+                        Pergunte sobre mandioca e milho — funciona sem internet.
                       </p>
                     </div>
                     <span
@@ -2022,6 +2017,20 @@ export function DashboardView({
                     <div ref={chatBottomRef} />
                   </div>
 
+                  {/* Sugestões rápidas dentro da conversa (design 2.2) */}
+                  <div className="flex flex-wrap gap-2">
+                    {QUICK_CHAT_QUERIES.map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => runOfflineChatQuery(item.query)}
+                        className="px-3 py-1.5 rounded-full apple-pill-btn text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC] hover:text-[#00602A] dark:hover:text-[#80DA91] transition"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+
                   {/* Formulário de envio de dúvida agronômica */}
                   <form onSubmit={handleChatSubmit} className="flex items-center gap-2 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60">
                     <input
@@ -2124,26 +2133,6 @@ export function DashboardView({
                 </article>
               </div>
 
-              {/* Barra lateral com atalhos de consulta rápida */}
-              <aside className="lg:col-span-4">
-                <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
-                  <h3 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
-                    Temas rápidos
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {QUICK_CHAT_QUERIES.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => runOfflineChatQuery(item.query)}
-                        className="px-3.5 py-2 rounded-full apple-pill-btn text-xs font-semibold text-[#181D18] dark:text-[#DFE4DB] hover:text-[#00602A] dark:hover:text-[#80DA91] transition"
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                </article>
-              </aside>
             </section>
           )}
 

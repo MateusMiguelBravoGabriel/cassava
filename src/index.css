@@ -238,6 +238,20 @@
   flex-shrink: 0;
 }
 
+/* Sensação nativa dentro da WebView (APK): sem realce laranja de toque e
+   sem seleção de texto em botões/navegação — só o conteúdo é selecionável */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+nav,
+.bottom-nav-nativa,
+.header-nativo {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* Navegação inferior NATIVA — sólida, com safe-area iOS/Android */
 .bottom-nav-nativa {
   background: #ffffff;
