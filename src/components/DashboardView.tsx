@@ -319,6 +319,7 @@ export function DashboardView({
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const listaMensagensRef = useRef<HTMLDivElement | null>(null);
+  const formChatRef = useRef<HTMLFormElement | null>(null);
   const inputBackupRef = useRef<HTMLInputElement | null>(null);
   const leafUrlRef = useRef<string | null>(null); // URL de blob da foto atual (libertado ao trocar/limpar)
 
@@ -328,6 +329,21 @@ export function DashboardView({
     // não na página) — vai sempre para a mensagem mais recente
     listaMensagensRef.current?.scrollTo({top: listaMensagensRef.current.scrollHeight, behavior: 'smooth'});
   }, [chatMessages]);
+
+  // Teclado Android: garante que o campo de pergunta e a última mensagem ficam
+  // SEMPRE visíveis quando o teclado abre — funciona em qualquer WebView,
+  // mesmo os antigos que não respeitam interactive-widget/dvh (bug reportado:
+  // "não dava pra ver o que se escrevia e nem ver mensagem").
+  useEffect(() => {
+    const mostrarCampo = () => {
+      formChatRef.current?.scrollIntoView({block: 'nearest'});
+      const lista = listaMensagensRef.current;
+      if (lista) lista.scrollTop = lista.scrollHeight;
+    };
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    vv?.addEventListener('resize', mostrarCampo);
+    return () => vv?.removeEventListener('resize', mostrarCampo);
+  }, []);
 
   // Testa se a internet consegue mesmo carregar o mapa (1 peça do OpenStreetMap,
   // com timeout de 6 s). navigator.onLine sozinho engana — devolve "online" mesmo
@@ -1918,8 +1934,11 @@ export function DashboardView({
                           role="tab"
                           type="button"
                           aria-selected={ativo}
-                          onClick={() => setSaberTab(id)}
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${
+                          onClick={() => {
+                            vibrar();
+                            setSaberTab(id);
+                          }}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 whitespace-nowrap ${
                             ativo
                               ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white shadow-sm'
                               : 'text-[#3F493F] dark:text-[#BECABC] hover:text-[#181D18] dark:hover:text-white'
@@ -2018,8 +2037,11 @@ export function DashboardView({
                       <button
                         key={item.label}
                         type="button"
-                        onClick={() => runOfflineChatQuery(item.query)}
-                        className="px-3 py-1.5 rounded-full apple-pill-btn text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC] hover:text-[#00602A] dark:hover:text-[#80DA91] transition"
+                        onClick={() => {
+                          vibrar();
+                          runOfflineChatQuery(item.query);
+                        }}
+                        className="px-3 py-1.5 rounded-full apple-pill-btn text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC] hover:text-[#00602A] dark:hover:text-[#80DA91] active:scale-95 transition"
                       >
                         {item.label}
                       </button>
@@ -2027,11 +2049,23 @@ export function DashboardView({
                   </div>
 
                   {/* Formulário de envio de dúvida agronômica */}
-                  <form onSubmit={handleChatSubmit} className="flex items-center gap-2 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60">
+                  <form
+                    ref={formChatRef}
+                    onSubmit={handleChatSubmit}
+                    className="flex items-center gap-2 pt-2 border-t border-[#BECABC]/30 dark:border-[#3F493F]/60"
+                  >
                     <input
                       type="text"
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
+                      onFocus={() => {
+                        // fallback extra: alguns WebViews não disparam visualViewport
+                        window.setTimeout(() => {
+                          formChatRef.current?.scrollIntoView({block: 'nearest'});
+                          const lista = listaMensagensRef.current;
+                          if (lista) lista.scrollTop = lista.scrollHeight;
+                        }, 350);
+                      }}
                       placeholder="Digite a sua pergunta..."
                       aria-label="Digite a sua pergunta"
                       className="flex-1 min-w-0 px-4 py-2.5 rounded-full apple-glass-well border-0 text-sm text-[#181D18] dark:text-[#DFE4DB] placeholder:text-[#3F493F] dark:placeholder:text-[#899487] focus:outline-none focus:ring-2 focus:ring-[#00602A]/30"
