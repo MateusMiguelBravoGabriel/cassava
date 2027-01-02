@@ -219,6 +219,9 @@ export function DashboardView({
   const [crop, setCrop] = useState<CropId>('mandioca');
   // Separador da vista Conhecimento (design 2.2): perguntar ao bot · doenças · prevenção
   const [saberTab, setSaberTab] = useState<'perguntar' | 'doencas' | 'prevencao'>('perguntar');
+  // Filtro por cultura nos separadores Doenças/Prevenção (bug corrigido: antes
+  // misturava sempre as fichas de mandioca E milho na mesma lista)
+  const [saberFiltro, setSaberFiltro] = useState<'mandioca' | 'milho' | 'todas'>('todas');
 
   // Localização real (GPS, pesquisa ou seleção predefinida)
   const [locSearch, setLocSearch] = useState('');
@@ -1929,14 +1932,17 @@ export function DashboardView({
             </section>
           )}
 
-          {/* PAINEL 2: CHAT AGRONÔMICO 100% OFFLINE (7 CULTURAS) */}
+          {/* PAINEL 2: CHAT AGRONÔMICO 100% OFFLINE (7 CULTURAS)
+              Ecrã cheio no telemóvel: -mx-4 anula o padding lateral do wrapper
+              (a conversa ocupa a tela toda, sem "cartão limitado"); no PC
+              centra-se com largura máxima de leitura. */}
           {activeView === 'chat' && (
-            <section className="flex flex-col w-full max-w-2xl mx-auto">
+            <section className="flex flex-col w-full max-w-none sm:max-w-2xl -mx-4 sm:mx-auto">
               {/* Conversa local com aspeto de aplicação de mensagens GENÉRICA:
                   cabeçalho verde com avatar + estado, mensagens sobre fundo
                   claro (papel de parede da conversa) e campo de escrita fixo
                   em baixo. Sem cartões dentro de cartões. */}
-              <div className="flex flex-col rounded-2xl overflow-hidden border border-[#BECABC]/40 dark:border-[#3F493F]/70 chat-altura">
+              <div className="flex flex-col rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border sm:border-[#BECABC]/40 dark:sm:border-[#3F493F]/70 chat-altura">
                 {/* Cabeçalho da conversa (barra verde, como nas apps de chat) */}
                 <header className="flex items-center gap-2.5 px-3 py-2.5 bg-[#00602A] dark:bg-[#123E20] text-white shrink-0">
                   <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-hidden="true">
@@ -2070,22 +2076,27 @@ export function DashboardView({
                     )}
                   </div>
 
-                  {/* Sugestões rápidas dentro da conversa (design 2.2) */}
-                  <div className="flex flex-wrap gap-2 px-3 pb-1">
-                    {QUICK_CHAT_QUERIES.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => {
-                          vibrar();
-                          runOfflineChatQuery(item.query);
-                        }}
-                        className="px-3 py-1.5 rounded-full apple-pill-btn text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC] hover:text-[#00602A] dark:hover:text-[#80DA91] active:scale-95 transition"
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
+                  {/* Sugestões rápidas: SÓ no início da conversa (enquanto há
+                      apenas a mensagem de boas-vindas). Bug corrigido: antes
+                      ficavam sempre lá em cima do campo de escrita, a roubar
+                      espaço e a tapar as mensagens. */}
+                  {chatMessages.length <= 1 && (
+                    <div className="flex flex-wrap gap-2 px-3 pb-1">
+                      {QUICK_CHAT_QUERIES.map((item) => (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => {
+                            vibrar();
+                            runOfflineChatQuery(item.query);
+                          }}
+                          className="px-3 py-1.5 rounded-full apple-pill-btn text-[11px] font-semibold text-[#3F493F] dark:text-[#BECABC] hover:text-[#00602A] dark:hover:text-[#80DA91] active:scale-95 transition"
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Formulário de envio de dúvida agronômica */}
                   <form
@@ -2123,6 +2134,35 @@ export function DashboardView({
 
                   {/* Fichas de doenças (design 2.2) */}
                   {saberTab === 'doencas' && (
+                    <>
+                    {/* Filtro por cultura — bug corrigido: antes as doenças de
+                        mandioca e milho apareciam sempre misturadas */}
+                    <div className="flex items-center gap-1.5 px-3 py-2 shrink-0 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60 bg-white/50 dark:bg-white/5">
+                      {(
+                        [
+                          ['todas', 'Todas'],
+                          ['mandioca', '🌿 Mandioca'],
+                          ['milho', '🌽 Milho'],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={saberFiltro === id}
+                          onClick={() => {
+                            vibrar();
+                            setSaberFiltro(id);
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold active:scale-95 transition ${
+                            saberFiltro === id
+                              ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white'
+                              : 'apple-pill-btn text-[#3F493F] dark:text-[#BECABC]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                     <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto px-3 py-3 bg-[#EEF6F0] dark:bg-black/25">
                       {(
                         (
@@ -2135,6 +2175,7 @@ export function DashboardView({
                             .filter((c) => c.id !== 'healthy')
                             .map((c) => ({...c, cultura, labelCultura})),
                         )
+                        .filter((c) => saberFiltro === 'todas' || c.cultura === saberFiltro)
                       ).map((c) => (
                         <div key={`${c.cultura}-${c.id}`} className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -2164,12 +2205,43 @@ export function DashboardView({
                         </div>
                       ))}
                     </div>
+                    </>
                   )}
 
                   {/* Fichas de prevenção (design 2.2) */}
                   {saberTab === 'prevencao' && (
+                    <>
+                    {/* Filtro por cultura (igual ao separador Doenças) */}
+                    <div className="flex items-center gap-1.5 px-3 py-2 shrink-0 border-b border-[#BECABC]/30 dark:border-[#3F493F]/60 bg-white/50 dark:bg-white/5">
+                      {(
+                        [
+                          ['todas', 'Todas'],
+                          ['mandioca', '🌿 Mandioca'],
+                          ['milho', '🌽 Milho'],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={saberFiltro === id}
+                          onClick={() => {
+                            vibrar();
+                            setSaberFiltro(id);
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold active:scale-95 transition ${
+                            saberFiltro === id
+                              ? 'bg-[#00602A] dark:bg-[#1B7A3C] text-white'
+                              : 'apple-pill-btn text-[#3F493F] dark:text-[#BECABC]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                     <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto px-3 py-3 bg-[#EEF6F0] dark:bg-black/25">
-                      {fichasPrevencao.map((item) => (
+                      {fichasPrevencao
+                        .filter((item) => saberFiltro === 'todas' || item.culturas.includes(saberFiltro))
+                        .map((item) => (
                         <div key={item.id} className="p-4 rounded-2xl apple-glass-well flex flex-col gap-2">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="font-headline text-sm font-bold text-[#181D18] dark:text-[#DFE4DB]">{item.titulo}</h3>
@@ -2197,6 +2269,7 @@ export function DashboardView({
                         </div>
                       ))}
                     </div>
+                    </>
                   )}
                 </div>
 
