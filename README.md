@@ -21,6 +21,18 @@ Diagnóstico fitossanitário **offline-first** para **Milho** e **Mandioca** ada
 | 10 | APK 2.0 compilada (Gradle 8.7 + JDK 21) e publicada |
 | 11 | Documentação atualizada (este ficheiro + `docs/ARQUITETURA.md`) |
 
+## Design 2.2 (fases A–F) — concluído
+
+Segunda passagem de design, aplicando os desenhos aprovados (interface 2.2 e bot):
+
+- **Navegação final (5 separadores):** **Início · Diagnóstico · Histórico · Conhecimento · Definições** — a triagem passou a passo do diagnóstico e as ferramentas de campo (Triagem, Clima, Parcela e GPS, Painel) ficam no Início.
+- **Resultado em cartão herói verde-escuro** com doença em destaque, tipo e **"Confiança: alta/média/baixa"** com barra verde.
+- **Conhecimento com separadores Perguntar · Doenças · Prevenção**: fichas das 7 doenças (cultura, tipo, severidade) e fichas de prevenção da base local, com atalhos para perguntar ao bot.
+- **Histórico:** separadores grandes **Todos · Mandioca · Milho · Alertas** com ícones, **miniatura** de cada análise e **data e hora** sempre visíveis.
+- **Bot do Conhecimento:** boas-vindas "Olá! 👋", respostas com **sinais em bullets**, bloco **"Dica:"** destacado (de guias reais de manejo da base), **fonte citada**, indicador **Offline/Com internet** no cabeçalho e botão 🔊 para **ouvir a resposta** (TTS nativo Android).
+- **Definições:** acrescentada a secção **Voz e Áudio** — ativar/desativar a leitura por voz (persistido) e velocidade **Normal/Lenta**.
+- APK recompilada com tudo (`releases/AgroDoenca-debug.apk`).
+
 ## Reestruturação visual (5 etapas) — concluída
 
 Redesenho completo da interface, usando apenas **princípios de UX** como inspiração (sem copiar layouts, logótipos ou código): simplicidade funcional à la **PlantVillage Nuru**, organização por tarefas à la **Plantix**, acabamento visual à la **Agrio** — sempre com foco em mandioca, milho e utilização real em Angola (sol, pouca internet, pouca experiência tecnológica).
