@@ -23,6 +23,28 @@ const tileOsm = (lat: number, lon: number, z = 12): string => {
   const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
   return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
 };
+
+// Mosaico 3×3 de peças do OpenStreetMap centrado na parcela (zoom 13 ≈ 7 km)
+// + posição exata do marcador dentro do mosaico. Usamos as peças diretamente
+// (em vez do iframe do OSM) porque cada peça é controlada pela app: uma peça
+// que falhe não deixa o mapa com o aspecto "partido".
+const mosaicoOsm = (lat: number, lon: number, z = 13): {tiles: string[]; px: number; py: number} => {
+  const n = 2 ** z;
+  const xf = ((lon + 180) / 360) * n;
+  const latRad = (lat * Math.PI) / 180;
+  const yf = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+  const x0 = Math.floor(xf) - 1;
+  const y0 = Math.floor(yf) - 1;
+  const tiles: string[] = [];
+  for (let dy = 0; dy < 3; dy++) {
+    for (let dx = 0; dx < 3; dx++) {
+      const ty = Math.min(n - 1, Math.max(0, y0 + dy));
+      const tx = (((x0 + dx) % n) + n) % n;
+      tiles.push(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`);
+    }
+  }
+  return {tiles, px: ((xf - x0) / 3) * 100, py: ((yf - y0) / 3) * 100};
+};
 import {ScreeningQuiz} from './ScreeningQuiz';
 import {SyncCard} from './SyncCard';
 const EpidemiologyView = lazy(() => import('./EpidemiologyView').then((m) => ({default: m.EpidemiologyView})));
@@ -882,8 +904,10 @@ export function DashboardView({
             </button>
           </div>
 
-          {/* Linha 2: navegação (desktop) + seletor de cultura que nunca corta "Milho" */}
-          <div className="flex items-center justify-between gap-2">
+          {/* Linha 2: navegação (desktop) + seletor de cultura — só nas vistas que usam a cultura */}
+          <div className={`flex items-center justify-between gap-2 ${
+            activeView === 'inicio' || activeView === 'diagnostico' ? '' : 'hidden md:flex'
+          }`}>
             <nav aria-label="Navegação principal" className="hidden md:flex items-center">
               <div role="tablist" aria-label="Secções" className="inline-flex items-center gap-1 p-1 rounded-full apple-glass-well">
                 {navItems.map(([id, icon, label]) => {
@@ -909,6 +933,7 @@ export function DashboardView({
               </div>
             </nav>
 
+            {(activeView === 'inicio' || activeView === 'diagnostico') && (
             <div role="group" aria-label="Cultura" className="cultura-scroll flex items-center gap-2">
               {(
                 [
@@ -934,6 +959,7 @@ export function DashboardView({
                 );
               })}
             </div>
+            )}
           </div>
         </header>
 
@@ -2356,16 +2382,39 @@ export function DashboardView({
 
                 {/* Mapa OpenStreetMap — só aparece se a internet carregar mesmo o mapa;
                     offline mostra um cartão limpo "Mapa indisponível" em vez de mapa partido */}
-                {mapaEstado === 'ok' && (
-                  <div className="rounded-2xl overflow-hidden border border-white/60 dark:border-white/10 h-72 sm:h-80 bg-[#F0F5EC] dark:bg-[#181D18]">
-                    <iframe
-                      title="Mapa da parcela"
-                      className="w-full h-full border-0"
-                      loading="lazy"
-                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.lon - 0.03}%2C${coords.lat - 0.03}%2C${coords.lon + 0.03}%2C${coords.lat + 0.03}&layer=mapnik&marker=${coords.lat}%2C${coords.lon}`}
-                    />
-                  </div>
-                )}
+                {mapaEstado === 'ok' && (() => {
+                  // Mosaico 3×3 de peças — cada peça falha individualmente sem partir o mapa
+                  const m = mosaicoOsm(coords.lat, coords.lon, 13);
+                  return (
+                    <div className="relative rounded-2xl overflow-hidden border border-white/60 dark:border-white/10 h-72 sm:h-80 bg-[#F0F5EC] dark:bg-[#181D18]">
+                      <div className="grid grid-cols-3 grid-rows-3 w-full h-full">
+                        {m.tiles.map((src, i) => (
+                          <img
+                            key={i}
+                            src={src}
+                            alt=""
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              // peça que não carrega desaparece — nunca fica o quadrado partido
+                              e.currentTarget.style.visibility = 'hidden';
+                            }}
+                          />
+                        ))}
+                      </div>
+                      {/* Marcador da parcela (posição exata dentro do mosaico) */}
+                      <div
+                        className="absolute pointer-events-none -translate-x-1/2 -translate-y-full"
+                        style={{left: `${m.px}%`, top: `${m.py}%`}}
+                      >
+                        <i className="bi bi-geo-alt-fill text-3xl text-[#B3261E] drop-shadow" aria-hidden="true"></i>
+                      </div>
+                      <span className="absolute bottom-1 right-2 text-[10px] px-1.5 py-0.5 rounded bg-white/75 dark:bg-black/55 text-[#3F493F] dark:text-white/70">
+                        © OpenStreetMap
+                      </span>
+                    </div>
+                  );
+                })()}
                 {mapaEstado === 'a-testar' && (
                   <div className="p-6 min-h-36 rounded-2xl apple-glass-well flex flex-col items-center justify-center gap-2 text-center">
                     <i className="bi bi-arrow-repeat animate-spin text-2xl text-[#00602A] dark:text-[#80DA91]" aria-hidden="true"></i>
