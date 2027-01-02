@@ -1,4 +1,4 @@
-package ao.agrodoenca.app;
+package com.agrodoenca.app;
 
 import com.getcapacitor.BridgeActivity;
 

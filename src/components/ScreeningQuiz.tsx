@@ -1,7 +1,7 @@
 // Componente da Triagem Guiada (Sistema Especialista por questionário — Fase 1/2)
 // Percorre as perguntas passo a passo, estima severidade (escala IITA 1–5)
 // e devolve o resultado ao DashboardView para guardar no histórico.
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {diagnosticarTriagem, ESCALA_SEVERIDADE_IITA, textoVozTriagem, type TriagemResposta, type TriagemResultado} from '../utils/screeningEngine';
 import {falar, pararFala} from '../utils/tts';
 import type {CropId} from '../types/agro';
@@ -28,6 +28,17 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
   const [severidade, setSeveridade] = useState<number | null>(null);
   const [aFalar, setAFalar] = useState(false);
 
+  // Mudou a cultura (mandioca ↔ milho) → reinicia a triagem por completo:
+  // as respostas da cultura antiga já não valem e podiam produzir um
+  // resultado errado ou um resultado vindo "do nada" ao abrir.
+  useEffect(() => {
+    setPasso(0);
+    setRespostas([]);
+    setSeveridade(null);
+    setAFalar(false);
+    pararFala();
+  }, [crop]);
+
   const terminou = passo >= cultura.perguntas.length;
   const resultado = useMemo(
     () => (terminou ? diagnosticarTriagem(crop, respostas) : null),
@@ -46,13 +57,14 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
       return;
     }
     if (!resultado) return;
-    const ok = falar(textoVozTriagem(resultado, severidade));
+    // Fase 8: no fim da leitura o botão volta ao estado "Ouvir" automaticamente
+    const ok = falar(textoVozTriagem(resultado, severidade), () => setAFalar(false));
     setAFalar(ok);
   }
 
   if (terminou && resultado) {
     return (
-      <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+      <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
         <header className="flex items-center justify-between gap-2">
           <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
             Resultado da triagem guiada
@@ -77,7 +89,7 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
                 {resultado.doenca.vetor ? ` · Transmissão: ${resultado.doenca.vetor}` : ''}
               </p>
               <p className="text-xs font-mono text-[#3F493F] dark:text-[#BECABC]">
-                Confiança: {(resultado.confianca * 100).toFixed(0)}%
+                Compatibilidade com os sintomas: {(resultado.confianca * 100).toFixed(0)}%
               </p>
             </div>
 
@@ -100,7 +112,7 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
             <ul className="flex flex-col gap-1.5">
               {resultado.doenca.controlo.map((c) => (
                 <li key={c} className="p-3 rounded-2xl apple-glass-well text-sm text-[#181D18] dark:text-[#DFE4DB] flex items-start gap-2">
-                  <span className="material-symbols-outlined text-[#00602A] dark:text-[#80DA91] text-base mt-0.5" aria-hidden="true">check_circle</span>
+                  <i className="bi bi-check-circle-fill text-[#00602A] dark:text-[#80DA91] text-base mt-0.5" aria-hidden="true"></i>
                   <span>{c}</span>
                 </li>
               ))}
@@ -110,19 +122,17 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
               <button
                 type="button"
                 onClick={alternarVoz}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full apple-pill-btn text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full apple-pill-btn text-xs font-semibold"
               >
-                <span className="material-symbols-outlined text-sm text-[#00602A] dark:text-[#80DA91]" aria-hidden="true">
-                  {aFalar ? 'stop_circle' : 'volume_up'}
-                </span>
+                <i className={`bi ${aFalar ? 'bi-stop-circle-fill' : 'bi-volume-up-fill'} text-sm text-[#00602A] dark:text-[#80DA91]`} aria-hidden="true"></i>
                 <span>{aFalar ? 'Parar leitura' : 'Ouvir recomendação'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => onConfirm(resultado, severidade)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-full bg-[#00602A] dark:bg-[#1B7A3C] text-white hover:opacity-95 transition text-xs font-semibold"
               >
-                <span className="material-symbols-outlined text-sm" aria-hidden="true">bookmark_add</span>
+                <i className="bi bi-bookmark-plus text-sm" aria-hidden="true"></i>
                 <span>Guardar no histórico</span>
               </button>
             </div>
@@ -134,7 +144,7 @@ export function ScreeningQuiz({crop, onClose, onConfirm}: ScreeningQuizProps) {
 
   const pergunta = cultura.perguntas[passo];
   return (
-    <article className="p-5 sm:p-6 rounded-3xl apple-glass flex flex-col gap-3">
+    <article className="p-5 sm:p-6 rounded-2xl apple-glass flex flex-col gap-3">
       <header className="flex items-center justify-between gap-2">
         <h2 className="font-headline text-lg font-semibold text-[#181D18] dark:text-[#DFE4DB]">
           Triagem guiada · {cultura.nome}

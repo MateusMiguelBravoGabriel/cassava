@@ -311,7 +311,8 @@ function softmax(logits: number[]): number[] {
 // Verifica se o ficheiro modelo_<cultura>.onnx existe na pasta pública sem erro HTML
 export async function checkOnnxModelAvailable(crop: CropId): Promise<boolean> {
   if (sessionCache[crop]) return true;
-  const modelPath = `/modelo_${crop}.onnx`;
+  // Caminho RELATIVO — compatível com base: './' do Vite e com o WebView Capacitor
+  const modelPath = `modelo_${crop}.onnx`;
   try {
     const res = await fetch(modelPath, {method: 'HEAD'});
     const contentType = res.headers.get('content-type') || '';
@@ -367,7 +368,7 @@ async function getOrCreateSession(crop: CropId): Promise<ort.InferenceSession | 
   if (!available) return null;
 
   try {
-    const session = await ort.InferenceSession.create(`/modelo_${crop}.onnx`, {
+    const session = await ort.InferenceSession.create(`modelo_${crop}.onnx`, {
       executionProviders: ['wasm'],
     });
     sessionCache[crop] = session;
@@ -391,8 +392,8 @@ function checkImageQuality(stats: PreparedFieldPhoto['stats']): string | null {
   }
   const plantCoverage =
     stats.greenRatio + stats.chlorosisRatio + stats.necrosisRatio + stats.rustRatio;
-  if (plantCoverage < 0.14) {
-    return 'Nenhuma folha visível no centro do enquadramento.';
+  if (plantCoverage < 0.2) {
+    return 'Nenhuma folha visível no centro do enquadramento. Aproxime a câmara e fotografe uma única folha.';
   }
   return null;
 }
@@ -543,15 +544,27 @@ export async function runFieldDiagnosis(
   const top2 = ranked[1];
   const margin = top1.prob - (top2?.prob ?? 0);
 
+  // FASE CORRETIVA: rejeição de fotos fora de escopo — o agricultor pode
+  // fotografar um rosto, uma parede ou outra cultura; nessas fotos a classe
+  // 'unknown' (treinada com fotos fora de escopo) deve ganhar. Sem este
+  // portão, a app "aceitava qualquer imagem" e apresentava um diagnóstico.
+  const probUnknown = ranked.find((r) => r.cls.id === 'unknown')?.prob ?? 0;
+  const foraDeEscopo = top1.cls.id === 'unknown' || probUnknown >= 45;
+
   let isUncertain = false;
   let uncertaintyReason: string | undefined;
 
-  if (!usedOnnx && top1.cls.id !== 'healthy') {
+  if (foraDeEscopo) {
     isUncertain = true;
-    uncertaintyReason = `Pré-triagem visual sem modelo modelo_${crop}.onnx carregado. Carregue o .onnx ou confirme sintomas no Chat para evitar confusão entre doenças semelhantes.`;
+    uncertaintyReason =
+      'Esta foto não parece uma folha da cultura selecionada. Aproxime-se, ilumine bem e fotografe uma única folha.';
+  } else if (!usedOnnx && top1.cls.id !== 'healthy') {
+    isUncertain = true;
+    uncertaintyReason =
+      'Análise feita pela forma da folha (modo simples). Para resultados mais precisos, confirme os sintomas no Chat ou com um técnico agrícola.';
   } else if (usedOnnx && (top1.prob < 60 || margin < 15)) {
     isUncertain = true;
-    uncertaintyReason = `Margem estreita entre "${top1.cls.nome}" (${top1.prob.toFixed(1)}%) e "${top2?.cls.nome}" (${(top2?.prob ?? 0).toFixed(1)}%). Repita a foto mais próxima ou confirme no Chat.`;
+    uncertaintyReason = `Margem estreita entre "${top1.cls.nome}" (${top1.prob.toFixed(1)}%) e "${top2?.cls.nome}" (${(top2?.prob ?? 0).toFixed(1)}%). Tire outra foto mais próxima da folha ou confirme no Chat.`;
   }
 
   return {
@@ -562,6 +575,7 @@ export async function runFieldDiagnosis(
     modelSource: usedOnnx ? (sessionSourceCache[crop] ?? 'public-onnx') : 'visual-screening',
     isUncertain,
     uncertaintyReason,
+    foraDeEscopo,
     preprocessedDataUrl: prep.preprocessedDataUrl,
     stats: {
       greenRatio: prep.stats.greenRatio,

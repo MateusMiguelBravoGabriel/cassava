@@ -54,8 +54,24 @@ export function getCulturaTriagem(cropId: string): TriagemCultura | null {
   return triagemData.find((c) => c.id === cropId) ?? null;
 }
 
-// Diagnóstico por soma ponderada das respostas, normalizada pelo máximo possível
-// de cada doença; abaixo do limiar o resultado é considerado inconclusivo.
+// Diagnóstico por soma ponderada das respostas (FASE 6 — matemática corrigida).
+//
+// BUG CORRIGIDO: a versão antiga calculava o máximo possível de cada doença
+// somando os pesos de TODAS as opções de TODAS as perguntas — incluindo opções
+// contraditórias que o agricultor nunca poderia escolher em simultâneo (ex.:
+// pesos de "murcha" e "pequena/definhada" somados juntos para CBB). Isso
+// inflava o denominador e distorcía a pontuação relativa entre doenças.
+//
+// Regras corretas:
+//   1. Só contam as perguntas RESPONDIDAS.
+//   2. Respostas duplicadas à mesma pergunta: vale a última (mais recente).
+//   3. Opções "não sei" (sem pesos) não distinguem doenças — a pergunta é
+//      excluída tanto do numerador como do denominador.
+//   4. Denominador de cada doença = soma, pelas perguntas respondidas, do
+//      MELHOR peso único dessa doença em cada pergunta (máx por pergunta).
+//   5. O resultado é um ÍNDICE DE COMPATIBILIDADE (0–1), não uma probabilidade
+//      estatística — acima do limiar e sem empate no topo, a doença é proposta.
+//   6. Empate no topo (mesma pontuação > 0) = inconclusivo (sistema honesto).
 export function diagnosticarTriagem(cropId: string, respostas: TriagemResposta[]): TriagemResultado {
   const cultura = getCulturaTriagem(cropId);
   if (!cultura) throw new Error(`Cultura desconhecida na triagem: ${cropId}`);
@@ -67,30 +83,52 @@ export function diagnosticarTriagem(cropId: string, respostas: TriagemResposta[]
     maximos[d.id] = 0;
   }
 
-  for (const pergunta of cultura.perguntas) {
-    for (const opcao of pergunta.opcoes) {
-      for (const [doencaId, peso] of Object.entries(opcao.pesos)) {
-        maximos[doencaId] = (maximos[doencaId] ?? 0) + peso;
-      }
+  // (1)+(2): última resposta de cada pergunta, ignorando ids desconhecidos
+  const respostasValidas = new Map<string, string>();
+  const perguntasPorId = new Map(cultura.perguntas.map((p) => [p.id, p]));
+  for (const resposta of respostas) {
+    if (perguntasPorId.has(resposta.questionId)) {
+      respostasValidas.set(resposta.questionId, resposta.optionId);
     }
   }
 
-  for (const resposta of respostas) {
-    const pergunta = cultura.perguntas.find((p) => p.id === resposta.questionId);
-    const opcao = pergunta?.opcoes.find((o) => o.id === resposta.optionId);
+  let perguntasUteis = 0;
+  for (const [perguntaId, optionId] of respostasValidas) {
+    const pergunta = perguntasPorId.get(perguntaId)!;
+    const opcao = pergunta.opcoes.find((o) => o.id === optionId);
     if (!opcao) continue;
+    // (3): "não sei" não contribui para nada
+    if (Object.keys(opcao.pesos).length === 0) continue;
+    perguntasUteis += 1;
     for (const [doencaId, peso] of Object.entries(opcao.pesos)) {
       if (doencaId in pontos) pontos[doencaId] += peso;
+    }
+    // (4): melhor peso único por pergunta entra no denominador
+    for (const doencaId of Object.keys(pontos)) {
+      const melhorPeso = Math.max(
+        0,
+        ...pergunta.opcoes.map((o) => o.pesos[doencaId] ?? 0),
+      );
+      maximos[doencaId] += melhorPeso;
     }
   }
 
   const ordenadas = cultura.doencas
-    .map((d) => ({doenca: d, prob: maximos[d.id] > 0 ? pontos[d.id] / maximos[d.id] : 0}))
-    .sort((a, b) => b.prob - a.prob);
+    .map((d) => ({
+      doenca: d,
+      // (5): índice de compatibilidade — não é probabilidade estatística
+      indice_compatibilidade: maximos[d.id] > 0 ? pontos[d.id] / maximos[d.id] : 0,
+    }))
+    .sort((a, b) => b.indice_compatibilidade - a.indice_compatibilidade);
 
   const melhor = ordenadas[0];
-  const confianca = Math.round((melhor?.prob ?? 0) * 100) / 100;
-  const inconclusivo = !melhor || pontos[melhor.doenca.id] === 0 || confianca < LIMIAR_CONFIANCA;
+  const indice = Math.round((melhor?.indice_compatibilidade ?? 0) * 100) / 100;
+  const segundo = ordenadas[1]?.indice_compatibilidade ?? 0;
+  // (6): empate no topo com pontuação real = sintomas ambíguos
+  const empateTopo = perguntasUteis > 0 && melhor.indice_compatibilidade > 0 && melhor.indice_compatibilidade === segundo;
+  const confianca = indice;
+  const inconclusivo =
+    !melhor || perguntasUteis === 0 || empateTopo || pontos[melhor.doenca.id] === 0 || confianca < LIMIAR_CONFIANCA;
 
   return {
     doenca: inconclusivo ? null : melhor.doenca,

@@ -1,8 +1,17 @@
 {
-  "appId": "ao.agrodoenca.app",
+  "appId": "com.agrodoenca.app",
   "appName": "AgroDoença",
   "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "backgroundColor": "#14532d",
+      "overlaysWebView": false
+    }
   }
 }

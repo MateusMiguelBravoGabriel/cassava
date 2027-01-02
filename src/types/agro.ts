@@ -60,6 +60,9 @@ export interface DiagnosticResult {
   isUncertain: boolean;
   uncertaintyReason?: string;
   qualityIssue?: string;
+  /** true = a foto não parece uma folha da cultura (modelo rejeitou) — a UI
+   *  mostra um aviso amigável em vez de um diagnóstico. */
+  foraDeEscopo?: boolean;
   preprocessedDataUrl: string;
   stats: {
     greenRatio: number;
