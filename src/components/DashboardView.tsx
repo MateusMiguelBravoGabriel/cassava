@@ -924,8 +924,16 @@ export function DashboardView({
   };
 
   return (
-    <div className="min-h-screen relative overflow-x-clip text-[#181D18] dark:text-[#DFE4DB] pb-[120px] md:pb-8 transition-colors">
-      <div className="max-w-[430px] md:max-w-5xl mx-auto px-4 pt-3 flex flex-col gap-4">
+    <div className={`min-h-screen relative overflow-x-clip text-[#181D18] dark:text-[#DFE4DB] transition-colors ${
+      // Vista Saber (chat): no telemóvel a raiz fica com o ecrã EXATO (100dvh)
+      // e sem a reserva de 120px da barra inferior — assim a conversa consegue
+      // preencher a tela toda (encadeamento flex). Nas outras vistas mantém-se
+      // a página normal com scroll.
+      activeView === 'chat'
+        ? 'h-[100dvh] min-h-0 overflow-hidden pb-0 md:h-auto md:min-h-screen md:overflow-visible md:pb-8'
+        : 'pb-[120px] md:pb-8'
+    }`}>
+      <div className={`max-w-[430px] md:max-w-5xl mx-auto px-4 pt-3 flex flex-col gap-4 ${activeView === 'chat' ? 'h-full md:h-auto' : ''}`}>
         {/* Barra superior removida (pedido): no telemóvel a app começa direta no conteúdo,
             como uma aplicação nativa. O PC mantém a navegação em pílulas no topo.
             Tema → Definições · Sobre → Definições · Cultura → Diagnóstico/Início/Triagem */}
@@ -957,7 +965,7 @@ export function DashboardView({
         </header>
 
         {/* Main Content */}
-        <main className="flex flex-col gap-5">
+        <main className={`flex flex-col gap-5 ${activeView === 'chat' ? 'flex-1 min-h-0' : ''}`}>
           {/* PANEL 1: DIAGNÓSTICO IA */}
           {activeView === 'diagnostico' && (
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1937,12 +1945,12 @@ export function DashboardView({
               (a conversa ocupa a tela toda, sem "cartão limitado"); no PC
               centra-se com largura máxima de leitura. */}
           {activeView === 'chat' && (
-            <section className="flex flex-col w-full max-w-none sm:max-w-2xl -mx-4 sm:mx-auto">
+            <section className="flex flex-col w-full max-w-none sm:max-w-2xl -mx-4 sm:mx-auto flex-1 min-h-0">
               {/* Conversa local com aspeto de aplicação de mensagens GENÉRICA:
                   cabeçalho verde com avatar + estado, mensagens sobre fundo
                   claro (papel de parede da conversa) e campo de escrita fixo
                   em baixo. Sem cartões dentro de cartões. */}
-              <div className="flex flex-col rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border sm:border-[#BECABC]/40 dark:sm:border-[#3F493F]/70 chat-altura">
+              <div className="flex flex-col flex-1 min-h-0 rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border sm:border-[#BECABC]/40 dark:sm:border-[#3F493F]/70 chat-altura">
                 {/* Cabeçalho da conversa (barra verde, como nas apps de chat) */}
                 <header className="flex items-center gap-2.5 px-3 py-2.5 bg-[#00602A] dark:bg-[#123E20] text-white shrink-0">
                   <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-hidden="true">

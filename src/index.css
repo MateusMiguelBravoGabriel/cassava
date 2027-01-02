@@ -242,11 +242,13 @@
    por dentro — padrão de conversa, genérico em qualquer ecrã.
    dvh = altura real visível (correta com teclado/bara do Android); vh = fallback. */
 .chat-altura {
-  /* Ocupa QUASE o ecrã todo no telemóvel: só desconta a barra inferior e o
-     espaçamento do topo — antes descontava 12rem e ficava um cartão pequeno */
-  height: calc(100vh - 7.5rem);
-  height: calc(100dvh - 7.5rem);
-  min-height: 20rem;
+  /* Telemóvel: a conversa PRENCHE o espaço entre o topo e a barra inferior
+     (encadeamento flex: raiz 100dvh → conteúdo → secção → conversa).
+     BUG CORRIGIDO: antes a altura era FIXA (calc 100dvh − 7,5rem) e as reservas
+     da página (120px para a barra + respiros) não coincidiam com esse desconto
+     → sobrava um buraco por baixo e a tela "não ocupava toda". */
+  flex: 1 1 0%;
+  min-height: 0;
   overscroll-behavior: contain; /* chegar ao fim da conversa não puxa a página inteira */
 }
 
@@ -255,7 +257,9 @@
 }
 
 @media (min-width: 768px) {
+  /* PC: volta à altura fixa centrada (não precisa de preencher tudo) */
   .chat-altura {
+    flex: 0 0 auto;
     height: calc(100vh - 8rem);
     height: calc(100dvh - 8rem);
     min-height: 28rem;
