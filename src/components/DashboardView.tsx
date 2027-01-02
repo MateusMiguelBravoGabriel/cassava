@@ -117,11 +117,32 @@ const QUICK_CHAT_QUERIES = [
   {label: 'Prevenção do mosaico', query: 'cmd prevenção manivas sadias variedades resistentes'},
 ];
 
-// Localidades agrícolas predefinidas para consulta rápida de clima e parcela
+// Localidades predefinidas para consulta rápida de clima e parcela:
+// TODAS as 21 províncias de Angola (divisão administrativa em vigor desde
+// 2024 — antes eram 18), com as coordenadas da cidade-capital de cada uma.
+// Servem de atalho quando o agricultor não quer usar o GPS nem pesquisar.
 const PRESET_LOCATIONS = [
-  {short: 'Malanje', full: 'Malanje, Angola', lat: -9.54, lon: 16.341},
+  {short: 'Bengo', full: 'Caxito, Bengo, Angola', lat: -8.578, lon: 13.664},
+  {short: 'Benguela', full: 'Benguela, Angola', lat: -12.576, lon: 13.405},
+  {short: 'Bié', full: 'Cuíto, Bié, Angola', lat: -12.383, lon: 16.933},
+  {short: 'Cabinda', full: 'Cabinda, Angola', lat: -5.550, lon: 12.200},
+  {short: 'Cuando', full: 'Menongue, Cuando, Angola', lat: -14.658, lon: 17.691},
+  {short: 'Cubango', full: 'Dirico, Cubango, Angola', lat: -16.201, lon: 17.297},
+  {short: 'Cuanza Norte', full: 'Ndalatando, Cuanza Norte, Angola', lat: -9.297, lon: 14.660},
+  {short: 'Cuanza Sul', full: 'Sumbe, Cuanza Sul, Angola', lat: -11.206, lon: 13.847},
+  {short: 'Cunene', full: 'Ondjiva, Cunene, Angola', lat: -17.067, lon: 15.733},
   {short: 'Huambo', full: 'Huambo, Angola', lat: -12.776, lon: 15.739},
+  {short: 'Huíla', full: 'Lubango, Huíla, Angola', lat: -14.918, lon: 13.493},
+  {short: 'Icolo e Bengo', full: 'Catete, Icolo e Bengo, Angola', lat: -9.303, lon: 13.686},
   {short: 'Luanda', full: 'Luanda, Angola', lat: -8.839, lon: 13.289},
+  {short: 'Lunda Norte', full: 'Dundo, Lunda Norte, Angola', lat: -7.613, lon: 20.414},
+  {short: 'Lunda Sul', full: 'Saurimo, Lunda Sul, Angola', lat: -9.660, lon: 20.391},
+  {short: 'Malanje', full: 'Malanje, Angola', lat: -9.54, lon: 16.341},
+  {short: 'Moxico', full: 'Luena, Moxico, Angola', lat: -11.783, lon: 19.912},
+  {short: 'Moxico Leste', full: 'Luau, Moxico Leste, Angola', lat: -10.722, lon: 22.228},
+  {short: 'Namibe', full: 'Namibe, Angola', lat: -15.196, lon: 12.152},
+  {short: 'Uíge', full: 'Uíge, Angola', lat: -7.609, lon: 15.065},
+  {short: 'Zaire', full: 'M’banza Congo, Zaire, Angola', lat: -6.268, lon: 14.242},
 ];
 
 // Calcula o nível de risco fitossanitário com base em temperatura, humidade e chuva
